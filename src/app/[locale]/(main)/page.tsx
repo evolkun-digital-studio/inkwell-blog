@@ -46,7 +46,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   return (
     <>
       {/* ── Hero: plain, centred ── */}
-      <section aria-labelledby="hero-title" className="mx-auto w-full max-w-page px-5 pb-20 pt-16 sm:px-6 md:pb-32 md:pt-28 lg:px-8">
+      <section aria-labelledby="hero-title" className="mx-auto w-full max-w-page px-5 pb-20 pt-8 sm:px-6 md:pb-32 md:pt-12 lg:px-8">
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
           <p className="t-eyebrow">{t("heroEyebrowLanguages")}</p>
           <h1 id="hero-title" className="t-display mt-5 text-ink">{settings.siteTagline}</h1>
@@ -65,7 +65,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               )}
             </div>
             <div className="mt-6 grid gap-3 md:grid-cols-12 md:gap-8">
-              <p className="t-eyebrow md:col-span-3 md:pt-2">{label(lead)} · {tl("minRead", { n: lead.readingTime })}</p>
               <div className="min-w-0 md:col-span-9">
                 <h2 className="text-[26px] leading-[1.15] tracking-[-0.025em] text-ink [font-weight:500] [overflow-wrap:anywhere] md:text-[34px]">
                   <Link href={postHref(lead)} locale={lead.locale as Locale} className="underline-offset-[6px] after:absolute after:inset-0 after:rounded-tile after:content-[''] group-hover:underline">
@@ -74,6 +73,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </h2>
                 {lead.subtitle && <p className="t-body mt-3 max-w-2xl text-ink-soft [overflow-wrap:anywhere]">{lead.subtitle}</p>}
               </div>
+              <p className="t-eyebrow text-left md:col-span-3 md:pt-2 md:text-right">{label(lead)} · {tl("minRead", { n: lead.readingTime })}</p>
             </div>
           </article>
         )}
@@ -119,7 +119,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       <li key={o.id} className="border-b border-line">
                         <Link href={`${postHref(pick)}#${o.id}`} locale={pick.locale as Locale}
                           className="group flex min-h-14 items-baseline gap-5 py-4 text-[16px] text-ink">
-                          <span className="w-6 shrink-0 text-[14px] tabular-nums text-ink-soft">{String(i + 1).padStart(2, "0")}</span>
                           <span className="min-w-0 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">{o.title}</span>
                         </Link>
                       </li>

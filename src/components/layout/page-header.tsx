@@ -27,8 +27,7 @@ export function PageHeader({ eyebrow, title, intro, crumbs, children, media }: {
   eyebrow?: string; title: React.ReactNode; intro?: string | null; crumbs?: React.ReactNode; children?: React.ReactNode; media?: React.ReactNode;
 }) {
   return (
-    <header className="mx-auto w-full max-w-page px-5 pb-12 pt-10 sm:px-6 md:pb-16 md:pt-16 lg:px-8">
-      {crumbs}
+    <header className="mx-auto w-full max-w-page px-5 pb-12 pt-6 sm:px-6 md:pb-16 md:pt-8 lg:px-8">
       {media && <div className="mt-10">{media}</div>}
       <div className={cn("max-w-4xl", media ? "mt-6" : "mt-10 md:mt-14")}>
         {eyebrow && <p className="t-eyebrow">{eyebrow}</p>}

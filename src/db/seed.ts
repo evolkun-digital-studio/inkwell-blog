@@ -10,7 +10,7 @@ type SeedPost = {
 const p = (paras: string[]) =>
   paras.map((x) => (x.startsWith("<") ? x : `<p>${x}</p>`)).join("\n");
 
-/**
+/** 
  * The first admin of an empty database. Override with ADMIN_LOGIN / ADMIN_PASSWORD in .env;
  * the login ID and password can be changed later in Admin → My account.
  */

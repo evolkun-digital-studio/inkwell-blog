@@ -292,10 +292,16 @@ function UploadTab({ mode, onPick }: { mode: PickerMode; onPick: OnPick }) {
   const upload = async (file: File) => {
     setBusy(true); setErr("");
     const fd = new FormData(); fd.append("file", file);
-    const r = await fetch("/api/images/upload", { method: "POST", body: fd });
-    const d = await r.json();
-    setBusy(false);
-    if (!r.ok) setErr(d.error); else { setUrl(d.url); setAlt(cleanAlt(file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "))); }
+    try {
+      const r = await fetch("/api/images/upload", { method: "POST", body: fd });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setErr(d.error || "Image upload failed. Please try again.");
+      else { setUrl(d.url); setAlt(cleanAlt(file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "))); }
+    } catch {
+      setErr("Could not reach the server. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

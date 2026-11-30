@@ -9,7 +9,6 @@ import { ArticleBody } from "@/components/article/body";
 import { ArticleCover, Lightbox } from "@/components/article/media";
 import { TableOfContents } from "@/components/article/toc";
 import { Comments } from "@/components/article/comments";
-import { Breadcrumbs } from "@/components/layout/page-header";
 import { CardGrid, PostCard } from "@/components/posts/cards";
 import { Section, SectionHead } from "@/components/site/section";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -96,24 +95,26 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
       <JsonLd data={jsonLd} />
 
       {/* ── header: 720px reading column ── */}
-      <header className="mx-auto w-full max-w-[calc(720px+2.5rem)] px-5 pt-10 sm:max-w-[calc(720px+3rem)] sm:px-6 md:pt-16">
-        <Breadcrumbs items={[{ name: tn("home"), href: "/" }, category ? { name: category.name, href: `/category/${category.slug}` } : { name: tn("blog"), href: "/blog" }, { name: post.title }]} />
+      <figure className="relative mx-auto mt-8 max-w-[1100px] overflow-hidden rounded-tile sm:mt-12">
+        {post.coverImage && <ArticleCover src={post.coverImage} alt={post.coverAlt || post.title} />}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/90 via-black/60 to-transparent" aria-hidden />
+        <header className="absolute inset-y-0 right-0 flex w-full max-w-[680px] flex-col items-end overflow-y-auto p-5 text-right text-white sm:p-8">
         {post.status !== "published" && (
           <p className="mt-6"><span className="inline-flex h-8 items-center rounded-full bg-surface px-3 text-[13px] text-ink">{t("preview", { status: post.status })}</span></p>
         )}
-        <p className="t-eyebrow mt-10">
+        <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.14em] text-white/80">
           {category ? <Link href={`/category/${category.slug}`} className="underline-offset-4 hover:text-ink hover:underline">{category.name}</Link> : typeLabel}
         </p>
-        <h1 data-article-title data-speakable="title" className="mt-3 text-[38px] leading-[1.08] tracking-[-0.03em] text-ink [font-family:var(--font-display)] [font-weight:500] [overflow-wrap:anywhere] md:text-[48px] xl:text-[56px]">
+        <h1 data-article-title data-speakable="title" className="mt-3 text-[32px] leading-[1.08] tracking-[-0.03em] text-white [font-family:var(--font-display)] [font-weight:500] [overflow-wrap:anywhere]">
           {post.title}
         </h1>
         {post.subtitle && (
-          <p data-speakable="summary" className="t-body mt-5 text-ink-soft [overflow-wrap:anywhere] md:text-[20px] md:leading-[1.55]">{post.subtitle}</p>
+          <p data-speakable="summary" className="mt-4 text-[16px] leading-7 text-white/85 [overflow-wrap:anywhere]">{post.subtitle}</p>
         )}
-        <div className="mt-8 flex items-center gap-3 text-[15px] text-ink-soft">
+        <div className="mt-6 flex items-center justify-end gap-3 text-[14px] text-white/85">
           <Avatar name={authorName} size={32} />
           <p className="min-w-0">
-            <Link href={`/@${author.username}`} className="text-ink underline-offset-4 hover:underline">{authorName}</Link>
+            <Link href={`/@${author.username}`} className="text-white underline-offset-4 hover:underline">{authorName}</Link>
             <span aria-hidden> · </span>
             <time dateTime={post.publishedAt?.toISOString()}>{formatDate(post.publishedAt, locale)}</time>
             <span aria-hidden> · </span>{tl("minRead", { n: post.readingTime })}
@@ -121,21 +122,17 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           </p>
         </div>
         {translations.length > 0 && (
-          <p className="mt-4 text-[14px] text-ink-soft">
+          <p className="mt-4 text-[14px] text-white/85">
             {t("alsoIn")}:{" "}
             {translations.map((tr, i) => (
               <span key={tr.locale}>{i > 0 && " · "}<Link href={`/@${tr.username}/${tr.slug}`} locale={tr.locale as Locale} hrefLang={tr.locale} className="text-accent underline-offset-4 hover:underline">{languageNames[tr.locale as Locale]}</Link></span>
             ))}
           </p>
         )}
-      </header>
+        </header>
+        {post.coverCredit && <figcaption className="absolute bottom-2 left-3 z-[1] text-[12px] text-white/75 [&_a]:underline" dangerouslySetInnerHTML={{ __html: post.coverCredit }} />}
+      </figure>
 
-      {post.coverImage && (
-        <figure className="mx-auto mt-12 max-w-[calc(1100px+2.5rem)] px-5 sm:px-6">
-          <ArticleCover src={post.coverImage} alt={post.coverAlt || post.title} />
-          {post.coverCredit && <figcaption className="mx-auto mt-3 max-w-reading text-[14px] text-ink-soft [&_a]:underline" dangerouslySetInnerHTML={{ __html: post.coverCredit }} />}
-        </figure>
-      )}
 
       <div className="mx-auto max-w-page px-5 pb-20 pt-12 sm:px-6 md:pt-16 lg:px-8 xl:grid xl:grid-cols-[220px_minmax(0,720px)_220px] xl:justify-between xl:gap-12">
         {/* left margin (≥1280px): table of contents */}

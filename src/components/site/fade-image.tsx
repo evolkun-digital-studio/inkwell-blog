@@ -13,9 +13,11 @@ export const isUnoptimized = (src: ImageProps["src"]) => typeof src === "string"
  */
 export function FadeImage({ className, priority, onLoad, unoptimized, ...props }: ImageProps) {
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (failed) return <div role="img" aria-label={typeof props.alt === "string" ? props.alt : "Image unavailable"} className={cn("absolute inset-0 bg-surface-2", className)} />;
   return (
     <Image {...props} priority={priority} unoptimized={unoptimized ?? isUnoptimized(props.src)}
       className={cn(className, !priority && "img-fade", loaded && "is-loaded")}
-      onLoad={(e) => { setLoaded(true); onLoad?.(e); }} />
+      onLoad={(e) => { setLoaded(true); onLoad?.(e); }} onError={() => setFailed(true)} />
   );
 }

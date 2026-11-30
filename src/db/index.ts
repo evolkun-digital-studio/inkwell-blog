@@ -119,9 +119,22 @@ async function ensureIndexes(c: DB) {
 async function create(): Promise<DB> {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is not set. Add your MongoDB Atlas connection string to .env.");
+  if (uri.startsWith("mongodb+srv://")) {
+    // On some machines (VPN/local DNS proxy) Node's resolver points at a server that refuses
+    // SRV queries (querySrv ECONNREFUSED). Fall back to public resolvers if the SRV lookup fails.
+    const dns = await import("node:dns");
+    const host = new URL(uri.replace("mongodb+srv://", "http://")).hostname;
+    try {
+      await dns.promises.resolveSrv(`_mongodb._tcp.${host}`);
+    } catch {
+      dns.setServers(["8.8.8.8", "1.1.1.1"]);
+    }
+  }
   const client = new MongoClient(uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 15000 });
   await client.connect();
   const c = wrap(client.db(process.env.MONGODB_DB || "inkwell"));
+  await c.db.command({ ping: 1 });
+  console.info(`[db] MongoDB connected (${c.db.databaseName})`);
   await migrate(c);
   await ensureIndexes(c);
   const { migrateCategories, ensurePages } = await import("./migrations");

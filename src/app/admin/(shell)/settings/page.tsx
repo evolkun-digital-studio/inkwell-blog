@@ -11,7 +11,7 @@ export default async function SettingsPage() {
     { label: "OpenAI", ok: !!e.OPENAI_API_KEY, hint: "OPENAI_API_KEY — plagiarism web check, AI images, and AI writing if no Anthropic key" },
     { label: "Anthropic (Claude)", ok: !!e.ANTHROPIC_API_KEY, hint: "ANTHROPIC_API_KEY — optional, AI writing" },
     { label: "Stock photos", ok: !!(e.UNSPLASH_ACCESS_KEY || e.PEXELS_API_KEY || e.PIXABAY_API_KEY), hint: "UNSPLASH_ACCESS_KEY, PEXELS_API_KEY, PIXABAY_API_KEY" },
-    { label: "Image storage", ok: !!(e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_UPLOAD_PRESET), hint: "CLOUDINARY_CLOUD_NAME + CLOUDINARY_UPLOAD_PRESET (needed on Vercel)" },
+    { label: "Cloudflare R2 image storage", ok: !!(e.R2_ACCOUNT_ID && e.R2_ACCESS_KEY_ID && e.R2_SECRET_ACCESS_KEY && e.R2_BUCKET_NAME && e.R2_PUBLIC_URL), hint: "R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, R2_PUBLIC_URL" },
     { label: "Database (MongoDB)", ok: /^mongodb(\+srv)?:\/\//.test(e.MONGODB_URI ?? ""), hint: `MONGODB_URI — database "${e.MONGODB_DB || "inkwell"}"` },
   ];
   return (

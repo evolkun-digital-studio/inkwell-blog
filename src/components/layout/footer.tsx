@@ -24,7 +24,7 @@ export async function Footer() {
         <div className="mx-auto grid max-w-page gap-12 px-5 py-16 sm:px-6 md:grid-cols-12 lg:px-8">
           <div className="md:col-span-4">
             <Logo className="-mt-3" />
-            <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-ink-soft">{t("aboutText")}</p>
+            <p className="mt-2 max-w-xs text-[12px] leading-relaxed text-ink-soft">{t("aboutText")}</p>
           </div>
           <nav aria-label={t("footerNav")} className="grid grid-cols-2 gap-10 sm:grid-cols-4 md:col-span-8">
             {columns.map((col) => (
@@ -33,7 +33,7 @@ export async function Footer() {
                 <ul className="mt-3 space-y-1">
                   {col.links.map(([href, label]) => (
                     <li key={href}>
-                      <Link href={href} className="inline-flex min-h-9 items-center text-[15px] text-ink-soft underline-offset-4 hover:text-ink hover:underline [overflow-wrap:anywhere]">{label}</Link>
+                      <Link href={href} className="inline-flex min-h-9 items-center text-[12px] text-ink-soft underline-offset-4 hover:text-ink hover:underline [overflow-wrap:anywhere]">{label}</Link>
                     </li>
                   ))}
                 </ul>

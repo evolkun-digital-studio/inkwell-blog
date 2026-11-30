@@ -139,7 +139,8 @@ Flagged sentences are highlighted in red in the editor. **Remove plagiarism** re
 | `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | no | AI writing with Claude |
 | `AI_RATE_LIMIT_PER_MIN` | no | Per-IP limit for the AI endpoints (default 30) |
 | `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY`, `PIXABAY_API_KEY` | no | Stock photo search |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_UPLOAD_PRESET` | on Vercel | Image storage |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` | on Vercel | Cloudflare R2 image storage (preferred) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_UPLOAD_PRESET` | optional | Image storage fallback when R2 is not configured |
 | `PLAGIARISM_MIN_SCORE` | no | Default minimum originality (admins can change it in Settings) |
 | `RESEND_API_KEY` | no | Also email contact-form messages via Resend (they are always stored in Admin → Messages) |
 | `CONTACT_TO_EMAIL`, `RESEND_FROM` | no | Recipient (defaults to the email in Admin → Pages → Contact info) and verified sender for those emails |

@@ -278,7 +278,7 @@ export function StudioEditor({ initial, publications, categories: initialCategor
   const seo = seoScore(draft);
   const titleMissing = touched && !draft.title.trim();
   const statusLine = saveState === "saving" ? "Saving…" : saveState === "dirty" ? (live ? "Unsaved changes" : "Editing…")
-    : saveState === "error" ? "Couldn't save — retrying on next change" : savedAt ? `Saved ${savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "New article";
+    : saveState === "error" ? "Couldn't save — retrying on next change" : savedAt ? `Saved ${savedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })}` : "New article";
   const liveUrl = `/${draft.locale}/@${draft.authorUsername}/${draft.slug}`;
 
   return (
