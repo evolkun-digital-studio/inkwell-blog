@@ -3,6 +3,7 @@ import type { Filter } from "mongodb";
 import { escapeRegex, getDb, toApp, type DB } from "@/db";
 import type { Category, Doc, PageKey, Post, Publication, SitePage, User } from "@/db/schema";
 import { pick } from "./localized";
+import type { CategorySidebarConfig } from "./category-sidebar";
 
 export { pick };
 
@@ -436,4 +437,107 @@ export async function getRecentForNewsSitemap(hours = 48) {
     .sort({ publishedAt: -1 }).limit(1000).toArray();
   const users = new Map((await db.users.find({ _id: { $in: [...new Set(posts.map((p) => p.authorId))] } }, { projection: { username: 1 } }).toArray()).map((u) => [u._id, u.username]));
   return posts.map((p) => ({ slug: p.slug, locale: p.locale, username: users.get(p.authorId) ?? "", title: p.title, publishedAt: p.publishedAt! }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Article sidebar: hot, recent and most-viewed stories                */
+/* ------------------------------------------------------------------ */
+
+export type SidebarPosts = { hot: FeedPost[]; recent: FeedPost[]; viewed: FeedPost[] };
+type SidebarSectionConfig = { enabled: boolean; postIds: string[]; autoFill: boolean };
+export type SidebarConfig = { perList: number; hot: SidebarSectionConfig; recent: SidebarSectionConfig; viewed: SidebarSectionConfig };
+const AUTO_SECTION: SidebarSectionConfig = { enabled: true, postIds: [], autoFill: true };
+const SIDEBAR_DEFAULT: SidebarConfig = { perList: 4, hot: AUTO_SECTION, recent: AUTO_SECTION, viewed: AUTO_SECTION };
+
+/**
+ * Three published, already-live lists for the article sidebar (never the story being read). Stories an admin
+ * pinned come first, in their order; the rest is filled automatically (hot = featured/likes/views, recent =
+ * newest, viewed = view count) unless auto-fill is off. Stories are not repeated across lists while enough
+ * others exist.
+ */
+export async function getSidebarPosts(post: Pick<Post, "id" | "translationGroupId" | "locale">, locale: string, config: SidebarConfig = SIDEBAR_DEFAULT): Promise<SidebarPosts> {
+  const db = await getDb();
+  const perList = config.perList;
+  const exclude = [post.id];
+  if (post.translationGroupId) {
+    const siblings = await db.posts.find({ translationGroupId: post.translationGroupId }, { projection: { _id: 1 } }).toArray();
+    exclude.push(...siblings.map((s) => s._id));
+  }
+  const base = { ...LIVE, locale: CANONICAL_LOCALE, _id: { $nin: exclude }, publishedAt: { $lte: new Date() } };
+  const pool = perList * 3;
+  const none = Promise.resolve([] as PostDoc[]);
+  const find = (on: boolean, sort: Record<string, 1 | -1>) =>
+    on ? db.posts.find(base, { projection: listProjection }).sort(sort).limit(pool).toArray() as Promise<PostDoc[]> : none;
+  const pinnedIds = [...new Set([config.hot, config.recent, config.viewed].flatMap((c) => (c.enabled ? c.postIds : [])))].filter((id) => !exclude.includes(id));
+  const [hot, recent, viewed, pinnedRows] = await Promise.all([
+    find(config.hot.enabled && config.hot.autoFill, { isFeatured: -1, likes: -1, views: -1, publishedAt: -1 }),
+    find(config.recent.enabled && config.recent.autoFill, { publishedAt: -1 }),
+    find(config.viewed.enabled && config.viewed.autoFill, { views: -1, publishedAt: -1 }),
+    pinnedIds.length ? db.posts.find({ ...LIVE, publishedAt: { $lte: new Date() }, _id: { $in: pinnedIds } }, { projection: listProjection }).toArray() as Promise<PostDoc[]> : none,
+  ]);
+  const pinnedById = new Map(pinnedRows.map((p) => [p._id, p]));
+  // pinned stories are reserved up front so auto-fill in another list never takes them
+  const used = new Set<string>(pinnedRows.map((p) => p._id));
+  const take = (section: SidebarSectionConfig, auto: PostDoc[]) => {
+    if (!section.enabled) return [];
+    const pinned = section.postIds.map((id) => pinnedById.get(id)).filter((p): p is PostDoc => !!p).slice(0, perList);
+    const rest = auto.filter((p) => !pinned.some((x) => x._id === p._id));
+    const chosen = [...pinned, ...rest.filter((p) => !used.has(p._id)), ...rest.filter((p) => used.has(p._id))].slice(0, perList);
+    chosen.forEach((p) => used.add(p._id));
+    return chosen;
+  };
+  const picked = { hot: take(config.hot, hot), recent: take(config.recent, recent), viewed: take(config.viewed, viewed) };
+  const all = [...new Map([...picked.hot, ...picked.recent, ...picked.viewed].map((p) => [p._id, p])).values()];
+  const feed = await hydrate(db, await localizePosts(db, all, locale));
+  const byCanon = new Map(all.map((p, i) => [p._id, feed[i]]));
+  const out = (list: PostDoc[]) => list.map((p) => byCanon.get(p._id)).filter((f): f is FeedPost => !!f);
+  return { hot: out(picked.hot), recent: out(picked.recent), viewed: out(picked.viewed) };
+}
+
+/* ------------------------------------------------------------------ */
+/* Categories page: per-category recommendation sidebar                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Stories for one category's sidebar on /categories. The configured source fills first, then the fallback,
+ * never repeating a story and never the lead story shown beside it. Only live, already-published posts.
+ * With `crossCategory` off, automatic sources stay inside the category (manual picks are always honoured).
+ */
+export async function getCategorySidebarPosts(categoryId: string, excludeIds: string[], locale: string, cfg: CategorySidebarConfig): Promise<FeedPost[]> {
+  if (!cfg.enabled || cfg.limit < 1) return [];
+  const db = await getDb();
+  const base = { ...LIVE, locale: CANONICAL_LOCALE, publishedAt: { $lte: new Date() } };
+  const chosen: PostDoc[] = [];
+  // also exclude every translation of the excluded stories (the lead may be a localized copy)
+  const groups = (await db.posts.find({ _id: { $in: excludeIds } }, { projection: { translationGroupId: 1 } }).toArray()).map((p) => p.translationGroupId).filter(Boolean) as string[];
+  const siblings = groups.length ? await db.posts.find({ translationGroupId: { $in: groups } }, { projection: { _id: 1 } }).toArray() : [];
+  const taken = new Set([...excludeIds, ...siblings.map((p) => p._id)]);
+  const add = (rows: PostDoc[]) => { for (const p of rows) { if (chosen.length >= cfg.limit) break; if (!taken.has(p._id)) { taken.add(p._id); chosen.push(p); } } };
+  const sorts: Record<string, Record<string, 1 | -1>> = {
+    recent: { publishedAt: -1 }, category: { publishedAt: -1 },
+    hot: { isFeatured: -1, likes: -1, views: -1, publishedAt: -1 }, viewed: { views: -1, publishedAt: -1 },
+  };
+  const auto = async (source: string, sameCategoryOnly: boolean) => {
+    const need = cfg.limit - chosen.length;
+    if (need <= 0 || !sorts[source]) return;
+    const filter = { ...base, _id: { $nin: [...taken] }, ...(sameCategoryOnly ? { categoryId } : {}) };
+    add(await db.posts.find(filter, { projection: listProjection }).sort(sorts[source]).limit(need).toArray() as PostDoc[]);
+  };
+
+  if (cfg.source === "manual") {
+    const ids = cfg.postIds.filter((id) => !taken.has(id));
+    if (ids.length) {
+      const rows = await db.posts.find({ ...base, _id: { $in: ids } }, { projection: listProjection }).toArray() as PostDoc[];
+      const byId = new Map(rows.map((p) => [p._id, p]));
+      add(ids.map((id) => byId.get(id)).filter((p): p is PostDoc => !!p));
+    }
+  } else {
+    await auto(cfg.source, cfg.source === "category" || !cfg.crossCategory);
+  }
+  if (chosen.length < cfg.limit && cfg.fallback !== "none") {
+    // same category first, then (if allowed) the rest of the site
+    await auto(cfg.fallback, true);
+    if (cfg.crossCategory) await auto(cfg.fallback, false);
+  }
+  return hydrate(db, await localizePosts(db, chosen, locale));
 }

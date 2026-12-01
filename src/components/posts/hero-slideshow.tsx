@@ -41,11 +41,11 @@ export function HeroSlideshow({ slides, interval = 5000, autoplay = true, classN
       aria-roledescription="carousel" aria-label={t("featuredArticle")}>
       <div className="media relative h-[220px] overflow-hidden rounded-tile bg-surface-2 min-[390px]:h-[240px] min-[480px]:h-[260px] md:aspect-[2/1] md:h-auto lg:aspect-[2.25/1]">
         {items.map((item, itemIndex) => item.coverImage && <FadeImage key={item.id} src={item.coverImage} alt={item.coverAlt || item.title} fill priority={itemIndex === 0} sizes="(min-width: 1100px) 1100px, 100vw" className={`object-cover transition-opacity ease-in-out ${reducedMotion ? "duration-0" : "duration-900"} ${item.id === active.id ? "!opacity-100" : "pointer-events-none !opacity-0"}`} />)}
-        <div className="absolute inset-0 z-10 flex items-end bg-gradient-to-t from-black/80 via-black/30 to-transparent p-5 text-white sm:p-8" aria-live="polite">
+        <div className="absolute inset-0 z-10 flex items-end bg-gradient-to-t from-black/70 via-black/15 via-45% to-transparent p-4 text-white min-[400px]:p-5 md:from-black/80 md:via-black/30 md:via-50% md:p-8" aria-live="polite">
           <div className="min-w-0 max-w-3xl">
-            <p className="t-eyebrow text-[11px] leading-tight text-white/80 md:text-[13px]">{active.categoryName ?? active.contentType}</p>
-            <h2 className="mt-2 line-clamp-2 text-[16px] leading-[1.2] tracking-[-0.02em] [font-weight:500] [overflow-wrap:anywhere] md:text-[34px]"><Link href={`/@${active.authorUsername}/${active.slug}`} locale={active.locale as Locale} className="after:absolute after:inset-0 after:rounded-tile after:content-['']">{active.title}</Link></h2>
-            <p className="t-eyebrow mt-3 text-[11px] leading-tight text-white/75 md:mt-4 md:text-[13px]"><time dateTime={active.publishedAt ?? undefined}>{formatDate(active.publishedAt, active.locale)}</time> · {tf("minRead", { n: active.readingTime })}</p>
+            <p className="t-eyebrow text-[10px] leading-tight text-white/80 md:text-[13px]">{active.categoryName ?? active.contentType}</p>
+            <h2 className="mt-1.5 line-clamp-2 text-[20px] leading-[1.3] tracking-[-0.015em] [font-weight:500] [overflow-wrap:anywhere] md:mt-2 md:text-[34px] md:leading-[1.2] md:tracking-[-0.02em]"><Link href={`/@${active.authorUsername}/${active.slug}`} locale={active.locale as Locale} className="after:absolute after:inset-0 after:rounded-tile after:content-['']">{active.title}</Link></h2>
+            <p className="t-eyebrow mt-2 text-[11px] leading-tight text-white/75 md:mt-4 md:text-[13px]"><time dateTime={active.publishedAt ?? undefined}>{formatDate(active.publishedAt, active.locale)}</time> · {tf("minRead", { n: active.readingTime })}</p>
           </div>
         </div>
         {next.coverImage && next.id !== active.id && <link rel="preload" as="image" href={next.coverImage} />}

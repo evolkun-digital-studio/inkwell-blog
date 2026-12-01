@@ -139,7 +139,11 @@
     "breadcrumb": "Breadcrumb",
     "preview": "{status} · preview",
     "tags": "Tags",
-    "inThisStory": "In this story"
+    "inThisStory": "In this story",
+    "hotPosts": "Hot posts",
+    "recentlyAdded": "Recently added",
+    "mostViewed": "Most viewed",
+    "recommended": "Recommended stories"
   },
   "pages": {
     "savedTitle": "Saved",
@@ -272,7 +276,7 @@
     "showFeaturedArticle": "Show featured article {n}",
     "heroTitle1": "Where good ideas",
     "heroTitle2": "find you",
-      "heroSubtitle": "Stories worth your time.",
+    "heroSubtitle": "Stories worth your time.",
     "heroBody": "Gentle reads, curious news and thoughtful guides —\nfree for everyone, in English, Dutch, French, Arabic and Portuguese.",
     "readLatest": "Read the latest",
     "browseCategories": "Browse categories",

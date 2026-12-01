@@ -139,7 +139,11 @@
     "breadcrumb": "Trilha",
     "preview": "{status} · prévia",
     "tags": "Tags",
-    "inThisStory": "Nesta história"
+    "inThisStory": "Nesta história",
+    "hotPosts": "Publicações em destaque",
+    "recentlyAdded": "Adicionados recentemente",
+    "mostViewed": "Mais vistos",
+    "recommended": "Histórias recomendadas"
   },
   "pages": {
     "savedTitle": "Salvos",

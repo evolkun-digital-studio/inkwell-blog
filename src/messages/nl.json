@@ -139,7 +139,11 @@
     "breadcrumb": "Kruimelpad",
     "preview": "{status} · voorbeeld",
     "tags": "Tags",
-    "inThisStory": "In dit verhaal"
+    "inThisStory": "In dit verhaal",
+    "hotPosts": "Populaire berichten",
+    "recentlyAdded": "Recent toegevoegd",
+    "mostViewed": "Meest bekeken",
+    "recommended": "Aanbevolen verhalen"
   },
   "pages": {
     "savedTitle": "Bewaard",

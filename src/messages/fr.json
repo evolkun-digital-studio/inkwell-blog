@@ -139,7 +139,11 @@
     "breadcrumb": "Fil d'Ariane",
     "preview": "{status} · aperçu",
     "tags": "Tags",
-    "inThisStory": "Dans ce récit"
+    "inThisStory": "Dans ce récit",
+    "hotPosts": "Articles populaires",
+    "recentlyAdded": "Ajoutés récemment",
+    "mostViewed": "Les plus lus",
+    "recommended": "Articles recommandés"
   },
   "pages": {
     "savedTitle": "Enregistrés",
