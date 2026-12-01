@@ -8,7 +8,7 @@ const slugify = (input: string) =>
 /**
  * One-time migration: posts used to store a free-text `category` string.
  * Creates one category document per distinct string (grouped by slug, so "AI" and "ai" merge),
- * links every post through `categoryId` and removes the old field.
+ * links every post through `categoryId` while preserving the legacy field for rollback compatibility.
  * Safe to run more than once: it only touches posts that still have the old field.
  */
 export async function migrateCategories(c: DB) {
@@ -44,7 +44,7 @@ export async function migrateCategories(c: DB) {
       }
       linked++;
     }
-    await posts.updateOne({ _id: p._id }, { $set: { categoryId }, $unset: { category: "" } });
+    await posts.updateOne({ _id: p._id }, { $set: { categoryId } });
   }
   return { created, linked };
 }

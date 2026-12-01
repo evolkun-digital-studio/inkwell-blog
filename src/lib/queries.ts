@@ -4,6 +4,7 @@ import { escapeRegex, getDb, toApp, type DB } from "@/db";
 import type { Category, Doc, PageKey, Post, Publication, SitePage, User } from "@/db/schema";
 import { pick } from "./localized";
 import type { CategorySidebarConfig } from "./category-sidebar";
+import { sanitizeRichHtml } from "./sanitize-html";
 
 export { pick };
 
@@ -124,13 +125,6 @@ async function hydrate(db: DB, posts: PostDoc[], visitorId?: string | null): Pro
 
 const listProjection = { content: 0 } as const;
 
-/** Publishes scheduled posts whose time has come. Also call from a cron in production. */
-export async function publishDuePosts() {
-  const db = await getDb();
-  const due = await db.posts.find({ status: "scheduled", deletedAt: null, scheduledAt: { $lte: new Date() } }, { projection: { scheduledAt: 1 } }).toArray();
-  for (const p of due) await db.posts.updateOne({ _id: p._id }, { $set: { status: "published", publishedAt: p.scheduledAt } });
-}
-
 type FeedOpts = { q?: string; cursor?: string | null; limit?: number; visitorId?: string | null };
 
 /** Cursor = "<publishedAt ms>_<id>" of the last post on the previous page. */
@@ -138,7 +132,6 @@ const encodeCursor = (p: { publishedAt: Date | null; _id: string }) => `${p.publ
 
 export async function getFeed(locale: string, tab: string, opts: FeedOpts = {}): Promise<{ posts: FeedPost[]; nextCursor: string | null }> {
   const db = await getDb();
-  await publishDuePosts();
   const limit = Math.min(opts.limit ?? FEED_PAGE, 50);
   const and: Filter<PostDoc>[] = [{ ...LIVE, locale: contentLocale(locale) }];
   if (tab === "featured") and.push({ isFeatured: true });
@@ -268,7 +261,6 @@ export async function getPublications() {
 
 export async function getAllPublishedForSitemap() {
   const db = await getDb();
-  await publishDuePosts();
   const posts = await db.posts.find(LIVE, { projection: { slug: 1, locale: 1, authorId: 1, updatedAt: 1, translationGroupId: 1 } }).toArray();
   const users = new Map((await db.users.find({ _id: { $in: [...new Set(posts.map((p) => p.authorId))] } }, { projection: { username: 1 } }).toArray()).map((u) => [u._id, u.username]));
   return posts.map((p) => ({ slug: p.slug, locale: p.locale, username: users.get(p.authorId) ?? "", updatedAt: p.updatedAt, group: p.translationGroupId }));
@@ -280,14 +272,13 @@ export async function getAllPublishedForSitemap() {
 
 export type ListOpts = {
   locale: string; contentTypes?: string[]; categoryId?: string | null; q?: string; page?: number; perPage?: number;
-  visitorId?: string | null; excludeIds?: string[]; skipPublishDue?: boolean;
+  visitorId?: string | null; excludeIds?: string[];
 };
 export type ListResult = { posts: FeedPost[]; total: number; page: number; pages: number; perPage: number };
 
 /** Offset-paginated list of published posts, newest first. */
 export async function listPosts(o: ListOpts): Promise<ListResult> {
   const db = await getDb();
-  if (!o.skipPublishDue) await publishDuePosts();
   const perPage = Math.min(Math.max(o.perPage ?? 12, 1), 50);
   const and: Filter<PostDoc>[] = [{ ...LIVE, locale: contentLocale(o.locale) }];
   if (o.contentTypes?.length) and.push({ contentType: { $in: o.contentTypes } });
@@ -312,7 +303,6 @@ export async function listPosts(o: ListOpts): Promise<ListResult> {
 export async function getHomeData(locale: string, visitorId?: string | null, showcaseIds: string[] = [], topBlogIds: string[] = [], moreStoryIds: string[] = []) {
   const db = await getDb();
   const dataLocale = contentLocale(locale);
-  await publishDuePosts();
   const [localizedShowcaseIds, localizedTopBlogIds, localizedMoreStoryIds] = await Promise.all([
     localizedSelectionIds(db, showcaseIds, CANONICAL_LOCALE),
     localizedSelectionIds(db, topBlogIds, CANONICAL_LOCALE),
@@ -405,7 +395,9 @@ export async function getRelatedPosts(post: Pick<Post, "id" | "categoryId" | "lo
 
 export async function getPage(key: PageKey): Promise<SitePage | null> {
   const db = await getDb();
-  return toApp(await db.pages.findOne({ _id: key })) as SitePage | null;
+  const page = toApp(await db.pages.findOne({ _id: key })) as SitePage | null;
+  if (!page) return null;
+  return { ...page, content: Object.fromEntries(Object.entries(page.content).map(([locale, html]) => [locale, sanitizeRichHtml(html)])) as SitePage["content"] };
 }
 
 /** Staff members with a bio — shown as the team on /about. */
@@ -431,7 +423,6 @@ export async function getPagesForSitemap() {
 /** Articles published in the last 48 hours (Google News sitemap). */
 export async function getRecentForNewsSitemap(hours = 48) {
   const db = await getDb();
-  await publishDuePosts();
   const since = new Date(Date.now() - hours * 3600_000);
   const posts = await db.posts.find({ ...LIVE, publishedAt: { $gte: since, $lte: new Date() } }, { projection: { slug: 1, locale: 1, authorId: 1, title: 1, publishedAt: 1 } })
     .sort({ publishedAt: -1 }).limit(1000).toArray();

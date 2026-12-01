@@ -2,6 +2,7 @@ import "server-only";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { resolveStorageConfig } from "./runtime-config";
 
 /**
  * Saves an uploaded or AI-generated image and returns its public URL.
@@ -10,36 +11,30 @@ import path from "node:path";
  * - Otherwise → writes to ./.data/uploads and serves it via /api/uploads/[name] (local / single-server only).
  */
 export async function saveImage(buf: Buffer, ext = "png", mime = "image/png"): Promise<string> {
-  const accountId = process.env.R2_ACCOUNT_ID;
-  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-  const bucket = process.env.R2_BUCKET_NAME;
-  const publicUrl = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
-  if (accountId && accessKeyId && secretAccessKey && bucket && publicUrl) {
+  const storage = resolveStorageConfig();
+  if (storage.mode === "r2") {
     const client = new S3Client({
       region: "auto",
-      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-      credentials: { accessKeyId, secretAccessKey },
+      endpoint: `https://${storage.accountId}.r2.cloudflarestorage.com`,
+      credentials: { accessKeyId: storage.accessKeyId, secretAccessKey: storage.secretAccessKey },
     });
-    const key = `inkwell/${Date.now()}-${crypto.randomUUID()}.${ext}`;
-    await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: buf, ContentType: mime }));
-    return `${publicUrl}/${key}`;
+    const key = `${storage.prefix}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+    await client.send(new PutObjectCommand({ Bucket: storage.bucket, Key: key, Body: buf, ContentType: mime }));
+    return `${storage.publicUrl}/${key}`;
   }
 
-  const cloud = process.env.CLOUDINARY_CLOUD_NAME;
-  const preset = process.env.CLOUDINARY_UPLOAD_PRESET;
-  if (cloud && preset) {
+  if (storage.mode === "cloudinary") {
     const form = new FormData();
     form.append("file", `data:${mime};base64,${buf.toString("base64")}`);
-    form.append("upload_preset", preset);
-    form.append("folder", "inkwell");
-    const r = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, { method: "POST", body: form });
-    if (!r.ok) throw new Error(`Cloudinary upload failed: ${await r.text()}`);
+    form.append("upload_preset", storage.uploadPreset);
+    form.append("folder", storage.prefix);
+    const r = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(storage.cloudName)}/image/upload`, { method: "POST", body: form, signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) throw new Error("Cloudinary upload failed.");
     return (await r.json()).secure_url as string;
   }
-  const dir = path.join(process.cwd(), ".data", "uploads");
-  await mkdir(dir, { recursive: true });
+  const dir = storage.directory;
+  await mkdir(/* turbopackIgnore: true */ dir, { recursive: true });
   const name = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
-  await writeFile(path.join(dir, name), buf);
-  return `/api/uploads/${name}`;
+  await writeFile(/* turbopackIgnore: true */ path.join(dir, name), buf);
+  return `${storage.publicPath}/${name}`;
 }

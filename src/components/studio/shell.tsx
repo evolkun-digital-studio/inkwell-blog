@@ -54,14 +54,19 @@ export function StudioShell({ user, unread = 0, children }: { user: U; unread?: 
   const searchRef = useRef<HTMLInputElement>(null);
   const admin = user.role === "admin";
 
-  useEffect(() => setMobile(false), [pathname]);
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) { setMenuPath(pathname); setMobile(false); }
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); searchRef.current?.focus(); } };
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, []);
 
-  const signOut = async () => { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/admin/login"; };
+  const signOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/admin/login");
+    router.refresh(); // drop cached admin pages
+  };
 
   const sidebar = (
     <div className="flex h-full flex-col">

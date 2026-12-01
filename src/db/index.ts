@@ -6,8 +6,8 @@ import type * as T from "./schema";
 /**
  * MongoDB connection (Atlas or any MongoDB-compatible server).
  * Set MONGODB_URI (and optionally MONGODB_DB, default "inkwell").
- * Indexes are created on first connect; demo content is seeded into an empty database
- * when SEED_DEMO is not "false" (defaults to on in development, off in production).
+ * Opening an application connection performs only connect + ping. Schema upgrades,
+ * index management and demo data are explicit operator commands.
  */
 
 type Cols = {
@@ -19,6 +19,7 @@ type Cols = {
   comments: Collection<T.Doc<T.Comment>>;
   commentLikes: Collection<T.Doc<T.CommentLike>>;
   commentRateLimits: Collection<T.Doc<T.CommentRateLimit>>;
+  rateLimits: Collection<T.Doc<T.RateLimit>>;
   highlights: Collection<T.Doc<T.Highlight>>;
   revisions: Collection<T.Doc<T.Revision>>;
   activity: Collection<T.Doc<T.Activity>>;
@@ -46,6 +47,7 @@ function wrap(db: Db): DB {
     comments: db.collection("comments"),
     commentLikes: db.collection("comment_likes"),
     commentRateLimits: db.collection("comment_rate_limits"),
+    rateLimits: db.collection("rate_limits"),
     highlights: db.collection("highlights"),
     revisions: db.collection("revisions"),
     activity: db.collection("activity"),
@@ -64,30 +66,21 @@ function wrap(db: Db): DB {
  * One-time upgrade of data written by the old members-only version:
  * likes/highlights keyed by userId get a visitorId, and seeded like counts get backing like documents.
  */
-async function migrate(c: DB) {
+export async function migrateLegacyInteractions(c: DB) {
   const KEY = "__migration_free_site_v1";
   if (await c.settings.findOne({ _id: KEY })) return;
-  await c.likes.dropIndex("userId_1_postId_1").catch(() => {});
   type Legacy = { _id: string; userId?: string; visitorId?: string; status?: string };
   for (const name of ["likes", "highlights"]) {
     const col = c.db.collection<Legacy>(name);
     for (const l of await col.find({ visitorId: { $exists: false } }).toArray()) {
-      await col.updateOne({ _id: l._id }, { $set: { visitorId: `user-${l.userId ?? l._id}` }, $unset: { userId: "" } });
-    }
-  }
-  for (const p of await c.posts.find({ likes: { $gt: 0 } }, { projection: { likes: 1 } }).toArray()) {
-    const missing = Math.min(p.likes - (await c.likes.countDocuments({ postId: p._id })), 500);
-    if (missing > 0) {
-      await c.likes.insertMany(Array.from({ length: missing }, (_, i) => ({
-        _id: newId(), visitorId: `seed-${p._id}-${i}`, postId: p._id, createdAt: new Date(0),
-      })), { ordered: false }).catch(() => {});
+      await col.updateOne({ _id: l._id }, { $set: { visitorId: `user-${l.userId ?? l._id}` } });
     }
   }
   await c.settings.updateOne({ _id: KEY }, { $set: { value: JSON.stringify(new Date().toISOString()) } }, { upsert: true });
 }
 
 /** Converts the former guest-comment shape without exposing or retaining legacy private fields. */
-async function migrateComments(c: DB) {
+export async function migrateComments(c: DB) {
   type LegacyComment = {
     _id: string; name?: string; body?: string; status?: string; createdAt?: Date; userId?: string;
   };
@@ -114,12 +107,11 @@ async function migrateComments(c: DB) {
         editedAt: null,
         reported: false,
       },
-      $unset: { name: "", body: "", userId: "", email: "", ip: "", ipAddress: "" },
     });
   }
 }
 
-async function ensureIndexes(c: DB) {
+export async function ensureIndexes(c: DB) {
   const tasks: Promise<unknown>[] = [
     c.users.createIndex({ email: 1 }, { unique: true }),
     c.users.createIndex({ username: 1 }, { unique: true }),
@@ -140,6 +132,7 @@ async function ensureIndexes(c: DB) {
     c.commentLikes.createIndex({ commentId: 1, actorId: 1 }, { unique: true }),
     c.commentLikes.createIndex({ actorId: 1 }),
     c.commentRateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    c.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     c.highlights.createIndex({ postId: 1 }),
     c.revisions.createIndex({ postId: 1, createdAt: -1 }),
     c.activity.createIndex({ createdAt: -1 }),
@@ -157,8 +150,8 @@ async function ensureIndexes(c: DB) {
   await c.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }).catch(() => {});
 }
 
-async function create(): Promise<DB> {
-  const uri = process.env.MONGODB_URI;
+export async function connectDb(options: { uri?: string; dbName?: string } = {}): Promise<DB> {
+  const uri = options.uri ?? process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is not set. Add your MongoDB Atlas connection string to .env.");
   if (uri.startsWith("mongodb+srv://")) {
     // On some machines (VPN/local DNS proxy) Node's resolver points at a server that refuses
@@ -173,26 +166,15 @@ async function create(): Promise<DB> {
   }
   const client = new MongoClient(uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 15000 });
   await client.connect();
-  const c = wrap(client.db(process.env.MONGODB_DB || "inkwell"));
+  const c = wrap(client.db((options.dbName ?? process.env.MONGODB_DB) || "inkwell"));
   await c.db.command({ ping: 1 });
   console.info(`[db] MongoDB connected (${c.db.databaseName})`);
-  await migrate(c);
-  await migrateComments(c);
-  await ensureIndexes(c);
-  const { migrateCategories, ensurePages } = await import("./migrations");
-  await migrateCategories(c);
-  await ensurePages(c);
-  const seedDefault = process.env.NODE_ENV === "production" ? "false" : "true";
-  if ((process.env.SEED_DEMO ?? seedDefault) !== "false") {
-    const { seedIfEmpty } = await import("./seed");
-    await seedIfEmpty(c);
-  }
   return c;
 }
 
 export function getDb(): Promise<DB> {
   if (!g.__inkwellMongo) {
-    g.__inkwellMongo = create().catch((e) => {
+    g.__inkwellMongo = connectDb().catch((e) => {
       g.__inkwellMongo = undefined;
       throw e;
     });

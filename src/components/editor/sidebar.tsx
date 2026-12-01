@@ -33,10 +33,15 @@ function Section({ title, icon: Icon, children, defaultOpen = true, aside, onOpe
   const [open, setOpen] = useState(defaultOpen);
   const ref = useRef<HTMLElement>(null);
   // opened (and scrolled to) from elsewhere, e.g. "Fix cover" in the SEO checklist
+  const [seenSignal, setSeenSignal] = useState(openSignal);
+  if (seenSignal !== openSignal) {
+    setSeenSignal(openSignal);
+    if (openSignal) setOpen(true);
+  }
   useEffect(() => {
     if (!openSignal) return;
-    setOpen(true);
-    setTimeout(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    const id = setTimeout(() => ref.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    return () => clearTimeout(id);
   }, [openSignal]);
   return (
     <section ref={ref} id={id} className="border-b border-black/[0.06] px-5 py-4">

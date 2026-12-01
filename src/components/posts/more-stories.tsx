@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import type { FeedPostJSON } from "@/lib/queries";
 import { formatDate } from "@/lib/utils";
+import { FadeImage } from "@/components/site/fade-image";
 
 export function MoreStories({ posts, heading = "More stories", initialVisible = 5, showSearch = true, showSort = true, showDueToday = true, dueDates = {}, descriptions = {}, className = "" }: {
   posts: FeedPostJSON[]; heading?: string; initialVisible?: number; showSearch?: boolean; showSort?: boolean; showDueToday?: boolean; dueDates?: Record<string, string>; descriptions?: Record<string, string>; className?: string;
@@ -41,7 +42,7 @@ export function MoreStories({ posts, heading = "More stories", initialVisible = 
             <Link href={`/@${post.authorUsername}/${post.slug}`} locale={post.locale as Locale} className="grid min-h-[118px] grid-cols-[28px_minmax(0,1fr)_92px] items-center gap-3 px-4 py-4 transition-colors hover:bg-surface sm:grid-cols-[36px_minmax(0,1fr)_120px] sm:gap-5 sm:px-6">
               <span className="self-center text-sm text-ink-soft">{String(index + 1).padStart(2, "0")}</span>
               <span className="min-w-0"><span className="t-eyebrow text-ink-soft">{post.categoryName ?? post.contentType} · {formatDate(post.publishedAt, post.locale)}</span><span className="mt-1 block text-[18px] leading-6 text-ink [font-weight:500] group-hover:underline">{post.title}</span>{(descriptions[post.id] || post.subtitle) && <span className="mt-1 line-clamp-2 block text-sm leading-5 text-ink-soft">{descriptions[post.id] || post.subtitle}</span>}<span className="mt-2 block text-xs text-ink-soft">{tf("minRead", { n: post.readingTime })}</span></span>
-              <span className="media aspect-square w-full rounded-xl"><img src={post.coverImage ?? "/api/images/placeholder"} alt="" loading="lazy" className="h-full w-full object-cover" /></span>
+              <span className="media aspect-square w-full rounded-xl"><FadeImage src={post.coverImage ?? "/api/images/placeholder"} alt="" fill sizes="(min-width: 640px) 120px, 92px" className="object-cover" /></span>
             </Link>
           </li>)}
         </ol>

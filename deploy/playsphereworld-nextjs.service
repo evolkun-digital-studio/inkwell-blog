@@ -1,0 +1,32 @@
+[Unit]
+Description=PlaySphereWorld Next.js standalone application
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=play
+Group=play
+WorkingDirectory=/home/play/apps/playsphereworld/current
+EnvironmentFile=/home/play/apps/playsphereworld/shared/production.env
+EnvironmentFile=-/home/play/apps/playsphereworld/shared/release.env
+Environment=NODE_ENV=production
+Environment=PORT=3020
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/opt/playsphereworld-runtime/node-v24.23.0-linux-x64/bin/node /home/play/apps/playsphereworld/current/server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=45
+TimeoutStopSec=30
+KillSignal=SIGTERM
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+UMask=0027
+LimitNOFILE=65535
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=playsphereworld-nextjs
+
+[Install]
+WantedBy=multi-user.target

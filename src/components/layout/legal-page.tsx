@@ -6,6 +6,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getPage, pick } from "@/lib/queries";
 import { breadcrumbList, graph } from "@/lib/schema";
 import { localeUrl, pageMetadata } from "@/lib/seo";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { withHeadingIds } from "@/lib/toc";
 
 type Key = "privacy-policy" | "disclaimer";
@@ -22,7 +23,7 @@ export async function LegalPage({ pageKey, locale }: { pageKey: Key; locale: str
   if (!p) notFound();
   const [t, tn] = await Promise.all([getTranslations("legal"), getTranslations("nav")]);
   const title = pick(p.title, locale);
-  const { html, toc } = withHeadingIds(pick(p.content, locale));
+  const { html, toc } = withHeadingIds(sanitizeRichHtml(pick(p.content, locale)));
   let h2 = 0;
   const numbered = toc.map((i) => ({ ...i, n: i.level === 2 ? ++h2 : 0 }));
   const updated = new Date(p.updatedAt);

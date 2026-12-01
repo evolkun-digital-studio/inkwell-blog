@@ -48,10 +48,10 @@ export function AccountForm({ initial, role }: { initial: { name: string; email:
         <p className="text-sm text-ink-soft">Leave empty to keep your current password. Changing it signs you out on other devices.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={label}>New password
-            <input type="password" minLength={8} autoComplete="new-password" className={`${input} mt-1.5`} value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} />
+            <input type="password" minLength={12} autoComplete="new-password" className={`${input} mt-1.5`} value={f.newPassword} onChange={(e) => setF({ ...f, newPassword: e.target.value })} />
           </label>
           <label className={label}>Repeat new password
-            <input type="password" minLength={8} autoComplete="new-password" className={`${input} mt-1.5`} value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} />
+            <input type="password" minLength={12} autoComplete="new-password" className={`${input} mt-1.5`} value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} />
           </label>
         </div>
       </Card>

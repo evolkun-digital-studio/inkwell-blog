@@ -14,7 +14,7 @@ const Body = z.object({
 /** POST /api/ai/alt — suggests concise alt text for an article's cover image (staff only). */
 export const POST = guard(async (req: Request) => {
   await requireStaff();
-  if (rateLimited(req)) return bad("Too many requests — wait a minute.", 429);
+  const limited = await rateLimited(req); if (limited) return limited;
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return bad("Invalid request");
   const b = parsed.data;

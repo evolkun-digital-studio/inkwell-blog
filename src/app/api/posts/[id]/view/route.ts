@@ -1,6 +1,6 @@
 import { getDb } from "@/db";
-import { clientIp, hit } from "@/lib/api";
 import { ensureVisitorId } from "@/lib/visitor";
+import { consumeDbRateLimit, requestActor } from "@/lib/rate-limit";
 
 /**
  * Counts one read of a published story. Translations count towards the canonical (English) post so the
@@ -9,8 +9,9 @@ import { ensureVisitorId } from "@/lib/visitor";
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const visitorId = await ensureVisitorId();
-  if (hit(`view:${visitorId}:${id}`, 2, 600_000) || hit(`view:ip:${clientIp(req)}`, 120)) return Response.json({ counted: false });
   const db = await getDb();
+  const rate = await consumeDbRateLimit(db, { namespace: `post-view:${id}`, actors: [requestActor(req), `visitor:${visitorId}`], limit: 2, windowMs: 600_000 });
+  if (rate.limited) return Response.json({ counted: false });
   const post = await db.posts.findOne({ _id: id, status: "published", deletedAt: null }, { projection: { translationGroupId: 1, locale: 1 } });
   if (!post) return Response.json({ error: "Story not found." }, { status: 404 });
   const canonical = post.translationGroupId && post.locale !== "en"

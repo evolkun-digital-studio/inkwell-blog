@@ -8,15 +8,18 @@ A calm, "cozy storybook" reading site — cream pages, forest-green and plum sec
 
 ## Quick start
 
+Requires **Node.js 24** (the project pins `24.23.0` in `.nvmrc`) and **npm 11.21.3**.
+
 ```bash
+nvm use
 npm install
-cp .env.example .env      # fill in MONGODB_URI; everything else runs in demo mode without keys
+cp .env.example .env      # fill in the required local database and application settings
 npm run dev               # site: http://localhost:3000 · admin: http://localhost:3000/admin/login
 ```
 
 ### Database: MongoDB Atlas
 
-The app uses **MongoDB** (`MONGODB_URI` and `MONGODB_DB` in `.env`; `.env` is already filled in for your Atlas cluster). On first start it creates the indexes it needs and, in development, fills an **empty** database with demo content in English, Dutch and French.
+The app uses **MongoDB** (`MONGODB_URI` and `MONGODB_DB` in `.env`). Starting the application never creates indexes, migrates data or seeds content. Those operations require an explicit command.
 
 Before the first run, in the Atlas dashboard:
 1. **Network Access → Add IP Address**: add your current IP for local development. For Vercel/serverless hosting, allow `0.0.0.0/0` (Vercel has no fixed IPs).
@@ -34,7 +37,7 @@ npm run db:seed    # add demo content to an empty database
 
 ### Admin account
 
-There are no demo accounts. Sign in at **`/admin/login`** with the admin login ID **`inkwell@admin`** and password **`admin@123123`** — then change the password right away in **Admin → My account**, where every team member can change their own name, login ID and password.
+There are no default or demo credentials. Bootstrap credentials must be supplied explicitly, and administrator passwords must contain at least 12 characters. Every team member can change their own name, login ID and password in **Admin → My account**.
 
 | Role | Can do |
 |---|---|
@@ -43,7 +46,7 @@ There are no demo accounts. Sign in at **`/admin/login`** with the admin login I
 
 Admins add sub-admins (or other admins) in **Admin → Team** with a login ID (any ID without spaces, or an email) and a temporary password, and remove them there too. A removed member's articles move to the admin who removed them and keep the original author name.
 
-A new, empty database gets this first admin automatically (override with `ADMIN_LOGIN` / `ADMIN_PASSWORD`). To apply new `ADMIN_LOGIN` / `ADMIN_PASSWORD` values from `.env` to an existing database, run `npm run admin:reset`. Locked out? Run `npm run admin:reset -- <login-id> <new-password>`.
+Application startup never creates or overwrites an administrator. On an explicitly selected non-production database, use the documented seed or reset command with explicit credentials. Existing administrators are not changed automatically.
 
 ## Who can do what
 
@@ -128,39 +131,30 @@ Flagged sentences are highlighted in red in the editor. **Remove plagiarism** re
 
 ## Environment variables
 
-| Variable | Required | Used for |
-|---|---|---|
-| `MONGODB_URI`, `MONGODB_DB` | **yes** | MongoDB Atlas connection (database defaults to `inkwell`) |
-| `NEXT_PUBLIC_SITE_URL` | in production | Canonical URLs, sitemap, Open Graph |
-| `NEXT_PUBLIC_SITE_NAME` | no | Brand name (default "PlaySphereWorld") |
-| `ADMIN_LOGIN`, `ADMIN_PASSWORD` | no | First admin created in an empty database (default `inkwell@admin` / `admin@123123`) |
-| `SEED_DEMO` | no | Seed demo content into an empty database (default: on in development, off in production) |
-| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_PLAGIARISM_MODEL`, `OPENAI_PLAGIARISM_SAMPLE`, `OPENAI_IMAGE_MODEL` | no | Plagiarism web check, AI images, AI writing (if no Anthropic key) |
-| `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | no | AI writing with Claude |
-| `AI_RATE_LIMIT_PER_MIN` | no | Per-IP limit for the AI endpoints (default 30) |
-| `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY`, `PIXABAY_API_KEY` | no | Stock photo search |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL` | on Vercel | Cloudflare R2 image storage (preferred) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_UPLOAD_PRESET` | optional | Image storage fallback when R2 is not configured |
-| `PLAGIARISM_MIN_SCORE` | no | Default minimum originality (admins can change it in Settings) |
-| `RESEND_API_KEY` | no | Also email contact-form messages via Resend (they are always stored in Admin → Messages) |
-| `CONTACT_TO_EMAIL`, `RESEND_FROM` | no | Recipient (defaults to the email in Admin → Pages → Contact info) and verified sender for those emails |
+Copy `.env.example` and supply deployment-specific values. Production runtime validation requires
+the database identity, HTTPS canonical site URL/name, a dedicated 32+ character comment hash
+secret, and explicit persistent storage. `NEXT_PUBLIC_*` values are build-time public values;
+database, storage, provider, scheduler and migration credentials are runtime secrets.
+
+Admin credentials are required only by the explicitly authorized non-production seed or emergency
+reset command. There are no fallback credentials and startup never creates or overwrites an admin.
+See [production security and operations](docs/PRODUCTION-SECURITY.md) for the full inventory,
+secret rotation, proxy, storage and migration contracts.
 
 ## Deploying (Vercel + MongoDB Atlas)
 
-1. Set `MONGODB_URI` and `MONGODB_DB` in Vercel, and allow `0.0.0.0/0` in Atlas Network Access.
-2. Run `npm run db:setup` once. Run `npm run db:seed` too if you want demo content (it also creates the first admin); in production nothing is seeded automatically unless `SEED_DEMO=true`.
-3. Set the keys above and `NEXT_PUBLIC_SITE_URL`.
-4. Sign in and **change the admin password** in Admin → My account.
-5. Optional: a Vercel Cron job that calls the site every 15 minutes, so scheduled posts go live on time even when nobody visits.
-
-Collections added in this version: `categories`, `pages`, `messages`. On first connect the app turns the old free-text `post.category` into `categories` documents (posts get a `categoryId`) and creates the four editable pages; run it explicitly with `npm run db:migrate`. Other scripts: `npm test` (structured-data and media unit tests), `npm run typecheck`.
-
-MongoDB needs no manual migrations: document types live in `src/db/schema.ts`, and indexes are created in `src/db/index.ts`. Databases created by the older members-only version are upgraded automatically on first start (likes and highlights move to visitor ids, existing comments become approved guest comments).
+1. Configure runtime secrets and restrict Atlas network access to the deployment network.
+2. Rehearse `npm run db:migrate:plan`, then run the explicitly authorized migration command with
+   dedicated migration credentials. Application startup never migrates or seeds.
+3. Configure persistent R2, Cloudinary, or shared-filesystem storage and the canonical HTTPS URL.
+4. Create administrators through the explicit non-production seed or authorized reset workflow.
+5. Configure a future scheduler to call the authenticated scheduled-publish endpoint.
 
 ## Before going live
 
-- Change the admin password (Admin → My account).
-- The rate limits (likes, comments, login, AI) are in memory per server (`src/lib/api.ts`); swap them for Redis/Upstash if you run more than one instance.
+- Verify the report-only CSP in staging before enforcement.
+- Create the MongoDB TTL indexes with the explicit migration command; rate limits use atomic shared MongoDB windows.
+- Verify `/api/health/live` and `/api/health/ready` through the reverse proxy.
 - The admin panel is English-only; the public site is EN / NL / FR / AR / PT.
 - There's no password reset email yet: use `npm run admin:reset -- <login-id> <new-password>` on the server.
 
@@ -168,7 +162,7 @@ MongoDB needs no manual migrations: document types live in `src/db/schema.ts`, a
 
 ```
 src/
-  middleware.ts             visitor cookie, /admin session gate, next-intl for the public site
+  proxy.ts                  visitor cookie, /admin session gate, terminal removed routes, next-intl
   app/[locale]/(main)/      home, news, blog, categories, category/[slug], about, contact, privacy-policy, disclaimer, search, article, profile, saved
   app/admin/login/          admin sign-in (no public navbar)
   app/admin/(shell)/        overview, articles, categories, pages, media, comments, messages, calendar, seo, activity, team, settings

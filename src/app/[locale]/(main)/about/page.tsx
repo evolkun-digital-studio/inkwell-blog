@@ -10,6 +10,7 @@ import { getPage, getWriters, pick } from "@/lib/queries";
 import { SITE } from "@/lib/config";
 import { aboutPage, breadcrumbList, graph } from "@/lib/schema";
 import { localeUrl, pageMetadata } from "@/lib/seo";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -40,7 +41,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
       <Section aria-labelledby="mission-title" className="border-t border-line md:py-24">
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-16">
           <h2 id="mission-title" className="t-h2 text-ink lg:col-span-4">{t("missionTitle")}</h2>
-          <div className="article-body min-w-0 lg:col-span-8 lg:max-w-reading" dangerouslySetInnerHTML={{ __html: pick(p.content, locale) }} />
+          <div className="article-body min-w-0 lg:col-span-8 lg:max-w-reading" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(pick(p.content, locale)) }} />
         </div>
       </Section>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import {
   AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, ChevronDown, Code, Code2, Columns3, Heading2, Heading3, Heading4, Image as ImageIcon, Italic,
@@ -230,10 +230,12 @@ export const SLASH_ITEMS = (onInsert: (a: InsertAction) => void): SlashItem[] =>
 export function SlashMenu({ editor, onInsert }: { editor: Editor; onInsert: (a: InsertAction) => void }) {
   const [state, setState] = useState<{ query: string; from: number; x: number; y: number } | null>(null);
   const [index, setIndex] = useState(0);
-  const stateRef = useRef(state); stateRef.current = state;
   const items = SLASH_ITEMS(onInsert).filter((i) => !state || i.label.toLowerCase().includes(state.query.toLowerCase()));
-  const itemsRef = useRef(items); itemsRef.current = items;
-  const indexRef = useRef(index); indexRef.current = index;
+  // latest values for the editor's keydown listener (registered once per editor)
+  const stateRef = useRef(state);
+  const itemsRef = useRef(items);
+  const indexRef = useRef(index);
+  useLayoutEffect(() => { stateRef.current = state; itemsRef.current = items; indexRef.current = index; });
 
   useEffect(() => {
     const check = () => {

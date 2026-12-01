@@ -6,7 +6,7 @@ import { LOGIN_ID, normalizeLoginId, removeStaffAccount } from "@/lib/staff";
 import { slugify } from "@/lib/utils";
 
 const Role = z.enum(["admin", "subadmin"]);
-const Create = z.object({ name: z.string().trim().min(2).max(80), email: z.string().trim().regex(LOGIN_ID), password: z.string().min(8).max(200), role: Role });
+const Create = z.object({ name: z.string().trim().min(2).max(80), email: z.string().trim().regex(LOGIN_ID), password: z.string().min(12).max(200), role: Role });
 const Patch = z.object({ id: z.string(), role: Role });
 const Delete = z.object({ id: z.string() });
 
@@ -14,7 +14,7 @@ const Delete = z.object({ id: z.string() });
 export const POST = guard(async (req: Request) => {
   const admin = await requireAdmin();
   const parsed = Create.safeParse(await req.json());
-  if (!parsed.success) return Response.json({ error: "Name, a login ID or email (no spaces) and a password of 8+ characters are required." }, { status: 400 });
+  if (!parsed.success) return Response.json({ error: "Name, a login ID or email (no spaces) and a password of 12+ characters are required." }, { status: 400 });
   const { name, password, role } = parsed.data;
   const email = normalizeLoginId(parsed.data.email);
   const db = await getDb();

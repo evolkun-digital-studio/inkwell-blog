@@ -6,6 +6,7 @@ import { checkPlagiarism } from "@/lib/plagiarism";
 import { getSettings } from "@/lib/settings";
 import { imagesWithoutAlt } from "@/lib/seo-score";
 import { slugify, stripHtml, wordCount } from "@/lib/utils";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
 const Body = z.object({
   id: z.string().optional(),
@@ -47,6 +48,8 @@ export const POST = guard(async (req: Request) => {
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return Response.json({ error: "Invalid article data." }, { status: 400 });
   const b = parsed.data;
+  const content = sanitizeRichHtml(b.content);
+  const coverCredit = b.coverCredit ? sanitizeRichHtml(b.coverCredit) : null;
   const db = await getDb();
 
   let existing: Post | undefined;
@@ -61,7 +64,7 @@ export const POST = guard(async (req: Request) => {
   // Every image needs alt text before it goes live (admins may override with skipAlt).
   if (going && !(b.skipAlt && isAdmin(user))) {
     const cover = !!b.coverImage && !(b.coverAlt ?? "").trim();
-    const images = imagesWithoutAlt(b.content);
+    const images = imagesWithoutAlt(content);
     if (cover || images) return Response.json({ error: "alt", cover, images }, { status: 422 });
   }
   const categoryId = b.categoryId && (await db.categories.findOne({ _id: b.categoryId }, { projection: { _id: 1 } })) ? b.categoryId : null;
@@ -69,7 +72,7 @@ export const POST = guard(async (req: Request) => {
   // Authoritative originality check before anything goes live (admins may override with skipPlagiarism).
   let report: Awaited<ReturnType<typeof checkPlagiarism>> | null = null;
   if (going && !(b.skipPlagiarism && isAdmin(user))) {
-    report = await checkPlagiarism(b.content, b.locale, b.id);
+    report = await checkPlagiarism(content, b.locale, b.id);
     const { plagiarismMin } = await getSettings();
     if (report.words >= 30 && report.score < plagiarismMin) {
       return Response.json({ error: "originality", score: report.score, threshold: plagiarismMin, matches: report.matches }, { status: 422 });
@@ -81,10 +84,10 @@ export const POST = guard(async (req: Request) => {
     title: b.title.trim() || "Untitled article",
     subtitle: b.subtitle || null,
     slug,
-    content: b.content,
+    content,
     coverImage: b.coverImage || null,
     coverAlt: b.coverAlt || null,
-    coverCredit: b.coverCredit || null,
+    coverCredit,
     locale: b.locale,
     translationGroupId: b.translationGroupId || null,
     contentType: b.contentType,
@@ -97,7 +100,7 @@ export const POST = guard(async (req: Request) => {
     metaDescription: b.metaDescription || null,
     focusKeyword: b.focusKeyword || null,
     publicationId: b.publicationId || null,
-    readingTime: Math.max(1, Math.round(wordCount(b.content) / 220)),
+    readingTime: Math.max(1, Math.round(wordCount(content) / 220)),
     updatedAt: new Date(),
     ...(report ? { originalityScore: report.score } : {}),
     ...(b.action === "publish"
@@ -127,11 +130,11 @@ export const POST = guard(async (req: Request) => {
 
   // Revisions: on every manual save/publish, and at most every 10 minutes for autosaves.
   const last = await db.revisions.findOne({ postId: id! }, { sort: { createdAt: -1 }, projection: { createdAt: 1, content: 1 } });
-  const changed = !last || last.content !== b.content;
+  const changed = !last || last.content !== content;
   const stale = !last || Date.now() - last.createdAt.getTime() > 10 * 60000;
   if (changed && (b.action !== "autosave" || stale)) {
     await db.revisions.insertOne({
-      _id: newId(), postId: id!, title: values.title, subtitle: values.subtitle, content: b.content, userId: user.id, createdAt: new Date(),
+      _id: newId(), postId: id!, title: values.title, subtitle: values.subtitle, content, userId: user.id, createdAt: new Date(),
       note: { autosave: "Autosave", draft: "Saved draft", publish: "Published", schedule: "Scheduled", unpublish: "Unpublished" }[b.action],
     });
   }
@@ -147,6 +150,6 @@ export const POST = guard(async (req: Request) => {
   return Response.json({
     id, slug: values.slug, url: `/${b.locale}/@${author}/${values.slug}`,
     status: (values as { status?: string }).status ?? existing?.status ?? "draft",
-    originalityScore: report?.score ?? null, excerpt: stripHtml(b.content).slice(0, 80),
+    originalityScore: report?.score ?? null, excerpt: stripHtml(content).slice(0, 80),
   });
 });

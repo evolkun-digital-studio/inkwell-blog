@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { Monitor, Smartphone, Tablet, X } from "lucide-react";
 import { cn, stripHtml } from "@/lib/utils";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import type { Draft } from "./types";
 
 const WIDTHS = { desktop: "100%", tablet: "768px", phone: "390px" } as const;
@@ -15,7 +16,8 @@ export function PreviewModal({ draft, html, onClose, categoryName }: { draft: Dr
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
-  const empty = !stripHtml(html);
+  const safeHtml = sanitizeRichHtml(html);
+  const empty = !stripHtml(safeHtml);
   const date = draft.publishedAt ? new Date(draft.publishedAt) : new Date();
 
   return (
@@ -40,7 +42,7 @@ export function PreviewModal({ draft, html, onClose, categoryName }: { draft: Dr
             <p className="mt-6 text-[15px] text-ink-soft">{draft.byline || "—"} · {date.toLocaleDateString([], { dateStyle: "medium" })}</p>
             {draft.coverImage && <img src={draft.coverImage} alt={draft.coverAlt} className="mt-8 aspect-[3/2] w-full object-cover" />}
             {empty ? <p className="mt-10 text-[20px] text-ink-faint">Nothing to preview yet.</p>
-              : <div className="article-body mt-10" dangerouslySetInnerHTML={{ __html: html }} />}
+              : <div className="article-body mt-10" dangerouslySetInnerHTML={{ __html: safeHtml }} />}
           </article>
         </div>
       </div>

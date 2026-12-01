@@ -111,22 +111,32 @@ function StockTab({ defaultQuery, mode, onPick }: { defaultQuery: string; mode: 
   const [source, setSource] = useState("all");
   const [orientation, setOrientation] = useState("any");
   const [color, setColor] = useState("");
-  const [results, setResults] = useState<Stock[]>([]);
-  const [demo, setDemo] = useState(false);
-  const [loading, setLoading] = useState(false);
   const [sel, setSel] = useState<Stock | null>(null);
   const [alt, setAlt] = useState("");
   const [caption, setCaption] = useState("");
+  // The query runs when the form is submitted; filter changes re-run it. `run` makes a repeated submit search again.
+  const [submitted, setSubmitted] = useState({ q: defaultQuery || "", run: 0 });
+  const request = new URLSearchParams({ q: submitted.q || "nature", source, orientation, color }).toString() + `#${submitted.run}`;
+  const [response, setResponse] = useState<{ request: string; results: Stock[]; demo: boolean } | null>(null);
+  const results = response?.results ?? [];
+  const demo = response?.demo ?? false;
+  const loading = response?.request !== request;
+  const search = () => setSubmitted((s) => ({ q, run: s.run + 1 }));
+  // changing a filter searches for what is in the box now (as before)
+  const keepQuery = () => setSubmitted((s) => (s.q === q ? s : { ...s, q }));
 
-  const search = async () => {
-    setLoading(true); setSel(null);
-    const p = new URLSearchParams({ q: q || "nature", source, orientation, color });
-    const r = await fetch(`/api/images/stock?${p}`);
-    const d = await r.json();
-    setResults(d.results ?? []); setDemo(!!d.demo); setLoading(false);
-  };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { search(); }, [source, orientation, color]);
+  // a new search clears the selected photo
+  const [lastRequest, setLastRequest] = useState(request);
+  if (lastRequest !== request) { setLastRequest(request); setSel(null); }
+
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/images/stock?${request.split("#")[0]}`)
+      .then((r) => r.json())
+      .then((d) => { if (live) setResponse({ request, results: d.results ?? [], demo: !!d.demo }); })
+      .catch(() => { if (live) setResponse({ request, results: [], demo: false }); });
+    return () => { live = false; };
+  }, [request]);
 
   // prefill the alt text from the photo's own description (editable)
   const choose = (r: Stock) => { setSel(r); setAlt(cleanAlt(r.alt) || cleanAlt(q)); };
@@ -151,15 +161,15 @@ function StockTab({ defaultQuery, mode, onPick }: { defaultQuery: string; mode: 
       </form>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
         {["all", "unsplash", "pexels", "pixabay"].map((s) => (
-          <button key={s} onClick={() => setSource(s)} className={chip(source === s)}>{s === "all" ? t("all") : SOURCE_NAME[s]}</button>
+          <button key={s} onClick={() => { setSource(s); keepQuery(); }} className={chip(source === s)}>{s === "all" ? t("all") : SOURCE_NAME[s]}</button>
         ))}
         <span className="mx-1 h-4 w-px bg-line" />
-        <select value={orientation} onChange={(e) => setOrientation(e.target.value)} className="rounded-full border border-line bg-white px-2 py-1 text-ink-soft" aria-label={t("orientation")}>
+        <select value={orientation} onChange={(e) => { setOrientation(e.target.value); keepQuery(); }} className="rounded-full border border-line bg-white px-2 py-1 text-ink-soft" aria-label={t("orientation")}>
           {["any", "landscape", "portrait", "square"].map((o) => <option key={o} value={o}>{t(o as "any")}</option>)}
         </select>
         <span className="ml-1 flex items-center gap-1" aria-label={t("color")}>
           {COLORS.map((c) => (
-            <button key={c || "none"} onClick={() => setColor(c)} title={c || t("any")} aria-label={c || t("any")}
+            <button key={c || "none"} onClick={() => { setColor(c); keepQuery(); }} title={c || t("any")} aria-label={c || t("any")}
               className={cn("h-5 w-5 rounded-full border", color === c ? "ring-2 ring-green ring-offset-1" : "border-line")}
               style={{ background: c ? SWATCH[c] : "repeating-linear-gradient(45deg,#fff 0 3px,#ddd 3px 6px)" }} />
           ))}

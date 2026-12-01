@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getDb, newId } from "@/db";
 import { guard, requireStaff } from "@/lib/auth";
-import { clientIp } from "@/lib/api";
+import { requestActor } from "@/lib/rate-limit";
 import { findLink } from "@/lib/comments/noLinks";
 import { cleanCommentText, hashPrivate, maskProfanity } from "@/lib/comments/security";
 
@@ -35,7 +35,7 @@ export const POST = guard(async (req: Request) => {
     _id: newId(), postId: target.postId, parentId: rootId,
     author: { userId: user.id, name: user.name, avatar: user.avatar, isGuest: false, isPostAuthor: true },
     emailHash: null, text: maskProfanity(text, language), status: "visible" as const, likes: 0,
-    ipHash: hashPrivate(clientIp(req)), userAgent: req.headers.get("user-agent")?.slice(0, 512) ?? "",
+    ipHash: hashPrivate(requestActor(req)), userAgent: req.headers.get("user-agent")?.slice(0, 512) ?? "",
     language, createdAt: now, updatedAt: now, editedAt: null, reported: false,
   };
   await db.comments.insertOne(reply);

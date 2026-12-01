@@ -6,6 +6,7 @@ import type { Editor } from "@tiptap/react";
 import { marked } from "marked";
 import { ArrowRight, Languages, Loader2, Sparkles, Square, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { LANG_LABEL, type Draft, type Lang, type PlagResult } from "./types";
 
 type Props = {
@@ -21,7 +22,12 @@ export function AIPanel(props: Props) {
   const [tab, setTab] = useState<Tab>("write");
   const [provider, setProvider] = useState<string | null>(null);
   const [usage, setUsage] = useState(0);
-  useEffect(() => { if (props.selection && props.selection.length > 20) setTab("edit"); }, [props.selection]);
+  // a longer selection switches to the Edit tab
+  const [seenSelection, setSeenSelection] = useState(props.selection);
+  if (seenSelection !== props.selection) {
+    setSeenSelection(props.selection);
+    if (props.selection && props.selection.length > 20) setTab("edit");
+  }
   const bump = (p?: string | null) => { setUsage((n) => n + 1); if (p) setProvider(p); };
 
   return (
@@ -84,7 +90,7 @@ function WriteTab({ editor, draft, update, runCheck, fixPlagiarism, save, bump }
         const ti = lines.findIndex((l) => l.startsWith("# "));
         let body = acc;
         if (ti >= 0) { update({ title: lines[ti].slice(2).trim() }); body = lines.filter((_, i) => i !== ti).join("\n"); }
-        const html = marked.parse(body, { async: false }) as string;
+        const html = sanitizeRichHtml(marked.parse(body, { async: false }) as string);
         editor.commands.setContent(html, { emitUpdate: final });
       };
       for (;;) {

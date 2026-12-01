@@ -17,7 +17,7 @@ const Body = z.object({
 
 export const POST = guard(async (req: Request) => {
   await requireStaff();
-  if (rateLimited(req)) return bad("Too many requests — wait a minute.", 429);
+  const limited = await rateLimited(req); if (limited) return limited;
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return bad("Please enter a topic.");
   const b = parsed.data;

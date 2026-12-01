@@ -11,12 +11,12 @@ export const isUnoptimized = (src: ImageProps["src"]) => typeof src === "string"
  * next/image that fades in over 150ms once loaded (the parent `.media` box is the grey placeholder).
  * Priority images (above the fold) render at once, so they never delay the LCP.
  */
-export function FadeImage({ className, priority, onLoad, unoptimized, ...props }: ImageProps) {
+export function FadeImage({ className, priority, onLoad, unoptimized, alt, ...props }: ImageProps) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (failed) return <div role="img" aria-label={typeof props.alt === "string" ? props.alt : "Image unavailable"} className={cn("absolute inset-0 bg-surface-2", className)} />;
+  if (failed) return <div role="img" aria-label={alt || "Image unavailable"} className={cn("absolute inset-0 bg-surface-2", className)} />;
   return (
-    <Image {...props} priority={priority} unoptimized={unoptimized ?? isUnoptimized(props.src)}
+    <Image {...props} alt={alt} priority={priority} unoptimized={unoptimized ?? isUnoptimized(props.src)}
       className={cn(className, !priority && "img-fade", loaded && "is-loaded")}
       onLoad={(e) => { setLoaded(true); onLoad?.(e); }} onError={() => setFailed(true)} />
   );

@@ -39,12 +39,10 @@ export function PageEditor({ initial }: { initial: PageData }) {
   const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
   const [picker, setPicker] = useState<null | { mode: PickerMode; tab: PickerTab; pos?: number }>(null);
   const langRef = useRef<Lang>("en");
-  const replaceRef = useRef<(pos: number) => void>(() => {});
-  replaceRef.current = (pos) => setPicker({ mode: "replace", tab: "stock", pos });
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: editorExtensions({ placeholder: "Write the page…", onReplaceImage: (pos) => replaceRef.current(pos) }),
+    extensions: editorExtensions({ placeholder: "Write the page…", onReplaceImage: (pos) => setPicker({ mode: "replace", tab: "stock", pos }) }),
     content: initial.content.en,
     editorProps: { attributes: { class: "article-body", "aria-label": "Page content" } },
     onUpdate: ({ editor }) => {

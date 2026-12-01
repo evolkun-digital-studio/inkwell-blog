@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useClientValue } from "@/lib/use-client-value";
 
 export function Greeting({ drafts }: { drafts: number }) {
-  const [g, setG] = useState("Hello");
-  useEffect(() => {
+  const g = useClientValue(() => {
     const h = new Date().getHours();
-    setG(h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
-  }, []);
+    return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  }, "Hello");
   return (
     <div>
       <h2 className="text-[34px] tracking-tight">{g}</h2>
@@ -29,11 +29,9 @@ export function RefreshButton() {
 }
 
 export function LocalTime({ date, withTime }: { date: string | Date | null; withTime?: boolean }) {
-  const [s, setS] = useState("");
-  useEffect(() => {
-    if (!date) return;
-    const d = new Date(date);
-    setS(d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}) }));
-  }, [date, withTime]);
+  const s = useClientValue(
+    () => (date ? new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}) }) : ""),
+    "",
+  );
   return <>{s || "—"}</>;
 }

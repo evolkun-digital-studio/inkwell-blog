@@ -3,15 +3,13 @@ import { redirect } from "next/navigation";
 import { AdminLoginForm } from "@/components/admin/login-form";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { SITE_NAME } from "@/lib/config";
+import { safeAdminRedirect } from "@/lib/routing-security";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-/** Only same-site /admin paths are allowed as a post-login destination (no open redirects). */
-const safeNext = (n?: string) => (n && /^\/admin(\/|\?|$)/.test(n) && !n.startsWith("/admin/login") ? n : "/admin");
-
 export default async function AdminLogin({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const { next, error } = await searchParams;
-  const dest = safeNext(next);
+  const dest = safeAdminRedirect(next);
   if (isStaff(await getCurrentUser())) redirect(dest);
   return (
     <main className="flex min-h-screen items-center justify-center px-5 py-12">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Moon, Sun } from "lucide-react";
 
@@ -13,17 +13,22 @@ const KEY = "theme";
  */
 export const THEME_SCRIPT = `(function(){var h=document.documentElement;h.classList.add("js");try{var t=localStorage.getItem("${KEY}");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;h.classList.toggle("dark",d)}catch(e){}})()`;
 
+/** Follows the `dark` class on <html> (set by THEME_SCRIPT and by the toggle). */
+function subscribeTheme(cb: () => void) {
+  const mo = new MutationObserver(cb);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => mo.disconnect();
+}
+const isDark = () => document.documentElement.classList.contains("dark");
+
 export function ThemeToggle() {
   const t = useTranslations("nav");
-  const [dark, setDark] = useState(false);
-
-  useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
+  const dark = useSyncExternalStore(subscribeTheme, isDark, () => false);
 
   const toggle = () => {
     const next = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", next);
     try { localStorage.setItem(KEY, next ? "dark" : "light"); } catch { /* private mode */ }
-    setDark(next);
   };
 
   const label = dark ? t("lightMode") : t("darkMode");

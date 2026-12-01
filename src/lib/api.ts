@@ -1,6 +1,8 @@
 import "server-only";
 import { getDb, newId } from "@/db";
 import { getCurrentUser } from "./auth";
+import { clientIdentity } from "./request-security";
+import { consumeDbRateLimit, rateLimitResponse, requestActor } from "./rate-limit";
 
 export const json = (data: unknown, status = 200) => Response.json(data, { status });
 export const bad = (message: string, status = 400) => Response.json({ error: message }, { status });
@@ -14,23 +16,11 @@ export async function logAI(action: string, tokens = 0) {
   } catch { /* usage logging is best-effort */ }
 }
 
-export const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
-
-/**
- * Simple in-memory sliding-window rate limit (per server instance — swap for Upstash/Redis when running many instances).
- * Returns true when `key` made more than `limit` calls inside `windowMs`.
- */
-const hits = new Map<string, number[]>();
-export function hit(key: string, limit: number, windowMs = 60_000) {
-  const now = Date.now();
-  const arr = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-  arr.push(now);
-  hits.set(key, arr);
-  if (hits.size > 50_000) for (const [k, v] of hits) if (!v.some((t) => now - t < windowMs)) hits.delete(k);
-  return arr.length > limit;
-}
+export const clientIp = (req: Request) => clientIdentity(req);
 
 /** Per-IP limit for the AI endpoints. */
-export function rateLimited(req: Request, limit = Number(process.env.AI_RATE_LIMIT_PER_MIN ?? 30)) {
-  return hit(`ai:${clientIp(req)}`, limit);
+export async function rateLimited(req: Request, limit = Number(process.env.AI_RATE_LIMIT_PER_MIN ?? 30)) {
+  const [db, user] = await Promise.all([getDb(), getCurrentUser()]);
+  const result = await consumeDbRateLimit(db, { namespace: "expensive", actors: [requestActor(req), ...(user ? [`account:${user.id}`] : [])], limit, windowMs: 60_000 });
+  return result.limited ? rateLimitResponse(result.retryAfter) : null;
 }

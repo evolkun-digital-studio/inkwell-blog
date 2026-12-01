@@ -1,0 +1,10 @@
+export {};
+const expected = process.env.SCHEDULE_PUBLISH_EXPECTED_DB?.trim();
+if (!expected || expected !== process.env.MONGODB_DB?.trim()) throw new Error("SCHEDULE_PUBLISH_EXPECTED_DB must exactly match MONGODB_DB.");
+const { getDb } = await import("../src/db/index");
+const { publishDuePosts } = await import("../src/lib/scheduled-publishing");
+const db = await getDb();
+if (db.db.databaseName !== expected) throw new Error("Connected database identity does not match SCHEDULE_PUBLISH_EXPECTED_DB.");
+const published = await publishDuePosts(db);
+console.log(`Published ${published} due article(s).`);
+process.exit(0);

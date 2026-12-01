@@ -79,6 +79,7 @@ export type Comment = {
 };
 export type CommentLike = { id: string; commentId: string; actorId: string; createdAt: Date };
 export type CommentRateLimit = { id: string; count: number; expiresAt: Date };
+export type RateLimit = { id: string; count: number; expiresAt: Date };
 export type Highlight = { id: string; text: string; visitorId: string; postId: string };
 export type Revision = { id: string; postId: string; title: string; subtitle: string | null; content: string; note: string | null; userId: string | null; createdAt: Date };
 export type Activity = { id: string; userId: string | null; action: string; targetId: string | null; targetTitle: string | null; createdAt: Date };

@@ -35,7 +35,8 @@ export function CategoriesManager({ initial }: { initial: CategoryRow[] }) {
   const [drag, setDrag] = useState<number | null>(null);
   const [msg, setMsg] = useState("");
 
-  useEffect(() => setRows(initial), [initial]);
+  const [synced, setSynced] = useState(initial);
+  if (synced !== initial) { setSynced(initial); setRows(initial); }
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 2600); };
 
   const saveOrder = async (next: CategoryRow[]) => {
