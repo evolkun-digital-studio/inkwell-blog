@@ -1,0 +1,98 @@
+name: CI / CD
+
+# development  -> checks, then deploy to the development (review) server
+# production   -> checks, then deploy to the production server
+# pull requests and other branches -> checks only
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [development, production]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Placeholders so `next build` can start; no database is contacted at build time.
+      MONGODB_URI: mongodb://127.0.0.1:27017/ci
+      MONGODB_DB: ci
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+
+  deploy:
+    name: Deploy to ${{ github.ref_name }}
+    needs: checks
+    if: github.event_name != 'pull_request' && (github.ref_name == 'production' || github.ref_name == 'development')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # GitHub environment = branch name; each holds its own server secrets (and production can require approval).
+    environment:
+      name: ${{ github.ref_name }}
+      url: ${{ vars.SITE_URL }}
+    concurrency:
+      group: deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          APP_DIR: ${{ vars.APP_DIR }}
+          PM2_NAME: ${{ vars.PM2_NAME }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: BRANCH,SHA,APP_DIR,PM2_NAME
+          command_timeout: 25m
+          script: |
+            set -euo pipefail
+            cd "$APP_DIR"
+            git fetch --prune origin "$BRANCH"
+            git checkout -B "$BRANCH" "$SHA"
+            npm ci
+            npm run build
+            if pm2 describe "$PM2_NAME" > /dev/null 2>&1; then
+              pm2 reload "$PM2_NAME" --update-env
+            else
+              pm2 start npm --name "$PM2_NAME" -- start
+            fi
+            pm2 save
+            echo "Deployed $BRANCH @ $SHA"
+
+      - name: Health check
+        if: vars.SITE_URL != ''
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.SITE_URL }}") || true
+            echo "attempt $i: HTTP $code"
+            [ "$code" -ge 200 ] && [ "$code" -lt 400 ] && exit 0
+            sleep 10
+          done
+          echo "Site did not respond with 2xx/3xx after deploy" && exit 1
