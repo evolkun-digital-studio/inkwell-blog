@@ -10,7 +10,8 @@ test("forwarded IP headers are ignored unless a trusted proxy contract is explic
 });
 
 test("state-changing browser requests require a same-origin Origin", () => {
-  assert.doesNotThrow(() => assertSameOrigin(new Request("https://news.example.com/api/admin/posts", { method: "POST", headers: { origin: "https://news.example.com" } })));
-  assert.throws(() => assertSameOrigin(new Request("https://news.example.com/api/admin/posts", { method: "POST", headers: { origin: "https://evil.example" } })), /origin/i);
-  assert.throws(() => assertSameOrigin(new Request("https://news.example.com/api/admin/posts", { method: "POST" })), /origin/i);
+  const env = { NEXT_PUBLIC_SITE_URL: "https://news.example.com" };
+  assert.doesNotThrow(() => assertSameOrigin(new Request("https://news.example.com/api/admin/posts", { method: "POST", headers: { origin: "https://news.example.com" } }), env));
+  assert.throws(() => assertSameOrigin(new Request("https://news.example.com/api/admin/posts", { method: "POST", headers: { origin: "https://evil.example" } }), env), /origin/i);
+  assert.throws(() => assertSameOrigin(new Request("https://news.example.com/api/admin/posts", { method: "POST" }), env), /origin/i);
 });
