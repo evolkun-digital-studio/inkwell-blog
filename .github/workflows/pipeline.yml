@@ -181,14 +181,89 @@ jobs:
           APP_DIR: ${{ vars.APP_DIR }}
           SHA: ${{ github.sha }}
         run: |
-          ssh_opts=(-i "$HOME/.ssh/id_ed25519" -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts")
-          ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" "install -d -m 0750 '$APP_DIR/incoming'"
-          scp -i "$HOME/.ssh/id_ed25519" -P "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
-            "playsphereworld-${SHA}-linux-x64.tar.gz" \
-            "playsphereworld-${SHA}-linux-x64.tar.gz.sha256" \
-            deploy/remote-install.sh \
-            "$SSH_USER@$SSH_HOST:$APP_DIR/incoming/"
-          ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" "bash '$APP_DIR/incoming/remote-install.sh' '$SHA'"
+          test "$APP_DIR" = "/home/play/apps/playsphereworld"
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          ssh_common=(
+            -i "$HOME/.ssh/id_ed25519"
+            -o BatchMode=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts"
+            -o ConnectTimeout=15
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=3
+          )
+          ssh_opts=("${ssh_common[@]}" -p "$SSH_PORT")
+          scp_opts=("${ssh_common[@]}" -P "$SSH_PORT")
+          remote="$SSH_USER@$SSH_HOST"
+          incoming="$APP_DIR/incoming"
+          archive="playsphereworld-${SHA}-linux-x64.tar.gz"
+          checksum="${archive}.sha256"
+          installer="remote-install.sh"
+          partial_suffix="${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}.part"
+
+          remote_exec() {
+            timeout --signal=TERM --kill-after=5s 60s ssh "${ssh_opts[@]}" "$remote" "$1"
+          }
+
+          cleanup_partials() {
+            echo "Cleaning incomplete transfer files"
+            remote_exec "rm -f -- '$incoming/.${archive}.${partial_suffix}' '$incoming/.${checksum}.${partial_suffix}' '$incoming/.${installer}.${partial_suffix}'" || true
+          }
+          trap cleanup_partials EXIT
+
+          transfer_file() {
+            local source="$1" remote_name="$2" local_size partial final attempt transfer_pid status remote_size started
+            local_size="$(stat --format=%s "$source")"
+            partial="$incoming/.${remote_name}.${partial_suffix}"
+            final="$incoming/$remote_name"
+
+            for attempt in 1 2 3; do
+              echo "::group::Transfer $remote_name — attempt $attempt/3"
+              echo "Starting transfer: $local_size bytes; timeout: 180 seconds"
+              remote_exec "rm -f -- '$partial'" || true
+              started="$SECONDS"
+
+              timeout --signal=TERM --kill-after=10s 180s \
+                scp "${scp_opts[@]}" "$source" "$remote:$partial" &
+              transfer_pid="$!"
+              while kill -0 "$transfer_pid" 2>/dev/null; do
+                sleep 15
+                if kill -0 "$transfer_pid" 2>/dev/null; then
+                  remote_size="$(remote_exec "stat --format=%s '$partial'" 2>/dev/null || printf '0')"
+                  echo "Transfer progress: ${remote_size}/${local_size} bytes after $((SECONDS - started)) seconds"
+                fi
+              done
+
+              if wait "$transfer_pid"; then status=0; else status="$?"; fi
+              remote_size="$(remote_exec "stat --format=%s '$partial'" 2>/dev/null || printf '0')"
+              if [[ "$status" -eq 0 && "$remote_size" = "$local_size" ]]; then
+                if remote_exec "mv -f -- '$partial' '$final'"; then
+                  echo "Transfer complete: $remote_name ($local_size bytes)"
+                  echo "::endgroup::"
+                  return 0
+                fi
+                status=1
+              fi
+
+              echo "Transfer attempt failed: exit=$status, remote partial=${remote_size}/${local_size} bytes" >&2
+              remote_exec "rm -f -- '$partial'" || true
+              echo "::endgroup::"
+              if [[ "$attempt" -lt 3 ]]; then sleep $((attempt * 5)); fi
+            done
+            echo "Transfer failed after three attempts: $remote_name" >&2
+            return 1
+          }
+
+          remote_exec "install -d -m 0750 '$incoming'"
+          transfer_file "$archive" "$archive"
+          transfer_file "$checksum" "$checksum"
+          transfer_file deploy/remote-install.sh "$installer"
+
+          echo "Verifying uploaded artifact SHA256 before activation"
+          remote_exec "cd '$incoming' && sha256sum --check '$checksum'"
+          remote_exec "bash '$incoming/$installer' '$SHA'"
+          trap - EXIT
 
       - name: Public HTTPS verification
         if: vars.PUBLIC_HTTPS_CHECK == 'true'
