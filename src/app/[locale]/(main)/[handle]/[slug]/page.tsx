@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { MessageCircle } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Avatar } from "@/components/ui/avatar";
@@ -12,7 +13,7 @@ import { Comments } from "@/components/article/comments";
 import { CardGrid, PostCard } from "@/components/posts/cards";
 import { Section, SectionHead } from "@/components/site/section";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getComments, getPost, getRelatedPosts, getTopHighlight, getTranslations as getPostTranslations, isLiked } from "@/lib/queries";
+import { getCommentCount, getPost, getRelatedPosts, getTopHighlight, getTranslations as getPostTranslations, isLiked } from "@/lib/queries";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { getVisitorId } from "@/lib/visitor";
 import { applyHighlight } from "@/lib/highlight";
@@ -63,8 +64,8 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const [t, tl, tn] = await Promise.all([getTranslations("article"), getTranslations("listing"), getTranslations("nav")]);
   const visitorId = await getVisitorId();
 
-  const [comments, related, translations, top, liked] = await Promise.all([
-    getComments(post.id), getRelatedPosts(post, visitorId), getPostTranslations(post.translationGroupId, post.id),
+  const [commentCount, related, translations, top, liked] = await Promise.all([
+    getCommentCount(post.id), getRelatedPosts(post, visitorId), getPostTranslations(post.translationGroupId, post.id),
     getTopHighlight(post.id), isLiked(visitorId, post.id),
   ]);
   const { html: withIds, toc } = withHeadingIds(post.content);
@@ -91,7 +92,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const typeLabel = tl(`contentType_${post.contentType}` as "contentType_journal");
 
   return (
-    <ArticleInteractions postId={post.id} likes={post.likes} liked={liked} comments={comments.length} locale={locale}>
+    <ArticleInteractions key={post.id} postId={post.id} likes={post.likes} liked={liked} comments={commentCount}>
       <JsonLd data={jsonLd} />
 
       {/* ── header: 720px reading column ── */}
@@ -118,6 +119,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
             <span aria-hidden> · </span>
             <time dateTime={post.publishedAt?.toISOString()}>{formatDate(post.publishedAt, locale)}</time>
             <span aria-hidden> · </span>{tl("minRead", { n: post.readingTime })}
+            <span aria-hidden> · </span><a href="#responses" className="inline-flex items-center gap-1 underline-offset-4 hover:underline"><MessageCircle size={14} strokeWidth={1.5} aria-hidden />{t("commentsHeading", { n: commentCount })}</a>
             {updatedLater && <><span aria-hidden> · </span><time dateTime={post.updatedAt.toISOString()}>{t("updatedOn", { date: formatDate(post.updatedAt, locale) })}</time></>}
           </p>
         </div>
@@ -168,7 +170,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           )}
           <div data-article-end className="mt-10"><ArticleActions /></div>
 
-          <div className="mt-8"><Comments postId={post.id} initial={comments} /></div>
+          <div className="mt-8"><Comments postId={post.id} /></div>
         </article>
         <div aria-hidden className="hidden xl:block" />
       </div>

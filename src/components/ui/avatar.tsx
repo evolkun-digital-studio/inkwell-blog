@@ -1,13 +1,14 @@
+import Image from "next/image";
 import { avatarColor, cn, initials } from "@/lib/utils";
 
-export function Avatar({ name, size = 24, className }: { name: string; size?: number; className?: string }) {
+export function Avatar({ name, size = 24, className, src }: { name: string; size?: number; className?: string; src?: string | null }) {
   return (
     <span
       className={cn("inline-flex shrink-0 select-none items-center justify-center rounded-full text-[#fff]", className)}
       style={{ width: size, height: size, background: avatarColor(name), fontSize: Math.max(9, size * 0.4) }}
       aria-hidden
     >
-      {initials(name)}
+      {src ? <Image src={src} alt="" width={size} height={size} unoptimized className="h-full w-full rounded-full object-cover" /> : initials(name)}
     </span>
   );
 }

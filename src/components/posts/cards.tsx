@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { MessageCircle } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import type { FeedPost } from "@/lib/queries";
@@ -6,7 +7,7 @@ import { FadeImage } from "@/components/site/fade-image";
 import { cn, formatDate } from "@/lib/utils";
 
 export type CardPost = Pick<FeedPost,
-  "id" | "title" | "subtitle" | "slug" | "coverImage" | "coverAlt" | "locale" | "readingTime" | "publishedAt" | "authorName" | "authorUsername" | "categoryName" | "categorySlug" | "contentType">;
+  "id" | "title" | "subtitle" | "slug" | "coverImage" | "coverAlt" | "locale" | "readingTime" | "publishedAt" | "authorName" | "authorUsername" | "categoryName" | "categorySlug" | "contentType" | "commentCount">;
 
 export const postHref = (p: Pick<CardPost, "authorUsername" | "slug">) => `/@${p.authorUsername}/${p.slug}`;
 export const iso = (d: Date | string | null) => (d ? new Date(d).toISOString() : undefined);
@@ -39,9 +40,12 @@ export async function PostCard({ post, priority, headingLevel = 3, wide, showExc
           </Link>
         </H>
         {(showExcerpt || wide) && post.subtitle && <p className="mt-2 line-clamp-2 text-[15px] leading-6 text-ink-soft [overflow-wrap:anywhere]">{post.subtitle}</p>}
-        <p className="mt-auto pt-4 text-[14px] text-ink-soft">
+        <p className="mt-auto flex items-center justify-between gap-3 pt-4 text-[14px] text-ink-soft">
           <time dateTime={iso(post.publishedAt)}>{formatDate(post.publishedAt, post.locale)}</time>
-          <span aria-hidden> · </span>{t("minRead", { n: post.readingTime })}
+          <span>{t("minRead", { n: post.readingTime })}</span>
+          <span className="inline-flex items-center gap-1" aria-label={t("comments", { n: post.commentCount })}>
+            <MessageCircle size={14} strokeWidth={1.5} aria-hidden />{post.commentCount}
+          </span>
         </p>
       </div>
     </article>

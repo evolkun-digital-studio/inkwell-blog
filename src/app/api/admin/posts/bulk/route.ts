@@ -24,7 +24,9 @@ export const POST = guard(async (req: Request) => {
       if (!isAdmin(user)) return Response.json({ error: "Only admins can delete permanently." }, { status: 403 });
       const doomed = (await db.posts.find({ ...sel, deletedAt: { $ne: null } }, { projection: { _id: 1 } }).toArray()).map((p) => p._id);
       const by = { postId: { $in: doomed } };
-      await Promise.all([db.posts.deleteMany({ _id: { $in: doomed } }), db.likes.deleteMany(by), db.comments.deleteMany(by),
+      const commentIds = (await db.comments.find(by, { projection: { _id: 1 } }).toArray()).map((comment) => comment._id);
+      await Promise.all([db.posts.deleteMany({ _id: { $in: doomed } }), db.likes.deleteMany(by),
+        db.commentLikes.deleteMany({ commentId: { $in: commentIds } }), db.comments.deleteMany(by),
         db.highlights.deleteMany(by), db.revisions.deleteMany(by), db.plagiarismReports.deleteMany(by)]);
       await logActivity(user.id, `deleted ${doomed.length} article(s) permanently`);
       return Response.json({ ok: true });

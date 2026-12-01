@@ -1,4 +1,6 @@
 import { MongoClient, type Collection, type Db } from "mongodb";
+import { findLink } from "@/lib/comments/noLinks";
+import { cleanCommentName, cleanCommentText, maskProfanity } from "@/lib/comments/security";
 import type * as T from "./schema";
 
 /**
@@ -15,6 +17,8 @@ type Cols = {
   posts: Collection<T.Doc<T.Post>>;
   likes: Collection<T.Doc<T.Like>>;
   comments: Collection<T.Doc<T.Comment>>;
+  commentLikes: Collection<T.Doc<T.CommentLike>>;
+  commentRateLimits: Collection<T.Doc<T.CommentRateLimit>>;
   highlights: Collection<T.Doc<T.Highlight>>;
   revisions: Collection<T.Doc<T.Revision>>;
   activity: Collection<T.Doc<T.Activity>>;
@@ -40,6 +44,8 @@ function wrap(db: Db): DB {
     posts: db.collection("posts"),
     likes: db.collection("likes"),
     comments: db.collection("comments"),
+    commentLikes: db.collection("comment_likes"),
+    commentRateLimits: db.collection("comment_rate_limits"),
     highlights: db.collection("highlights"),
     revisions: db.collection("revisions"),
     activity: db.collection("activity"),
@@ -56,8 +62,7 @@ function wrap(db: Db): DB {
 
 /**
  * One-time upgrade of data written by the old members-only version:
- * likes/highlights keyed by userId get a visitorId, old comments become "approved" guest comments,
- * and seeded like counts get backing like documents so recounting never drops them.
+ * likes/highlights keyed by userId get a visitorId, and seeded like counts get backing like documents.
  */
 async function migrate(c: DB) {
   const KEY = "__migration_free_site_v1";
@@ -70,11 +75,6 @@ async function migrate(c: DB) {
       await col.updateOne({ _id: l._id }, { $set: { visitorId: `user-${l.userId ?? l._id}` }, $unset: { userId: "" } });
     }
   }
-  const comments = c.db.collection<Legacy>("comments");
-  for (const cm of await comments.find({ status: { $exists: false } }).toArray()) {
-    const u = cm.userId ? await c.users.findOne({ _id: cm.userId }, { projection: { name: 1 } }) : null;
-    await comments.updateOne({ _id: cm._id }, { $set: { status: "approved", name: u?.name ?? "Reader" }, $unset: { userId: "" } });
-  }
   for (const p of await c.posts.find({ likes: { $gt: 0 } }, { projection: { likes: 1 } }).toArray()) {
     const missing = Math.min(p.likes - (await c.likes.countDocuments({ postId: p._id })), 500);
     if (missing > 0) {
@@ -84,6 +84,39 @@ async function migrate(c: DB) {
     }
   }
   await c.settings.updateOne({ _id: KEY }, { $set: { value: JSON.stringify(new Date().toISOString()) } }, { upsert: true });
+}
+
+/** Converts the former guest-comment shape without exposing or retaining legacy private fields. */
+async function migrateComments(c: DB) {
+  type LegacyComment = {
+    _id: string; name?: string; body?: string; status?: string; createdAt?: Date; userId?: string;
+  };
+  const comments = c.db.collection<LegacyComment>("comments");
+  for (const cm of await comments.find({ text: { $exists: false } }).toArray()) {
+    const user = cm.userId ? await c.users.findOne({ _id: cm.userId }, { projection: { name: 1, avatar: 1 } }) : null;
+    const createdAt = cm.createdAt ?? new Date();
+    const rawName = cm.name ?? user?.name ?? "Reader";
+    const rawText = cm.body ?? "";
+    const containsLink = !!findLink(rawName) || !!findLink(rawText);
+    await comments.updateOne({ _id: cm._id }, {
+      $set: {
+        parentId: null,
+        author: { userId: user?._id ?? null, name: containsLink ? "Reader" : cleanCommentName(rawName) || "Reader", avatar: user?.avatar ?? null, isGuest: !cm.userId },
+        emailHash: null,
+        text: containsLink ? "Comment removed because links are not allowed." : maskProfanity(cleanCommentText(rawText), "en").slice(0, 1000),
+        status: containsLink ? "hidden" : cm.status === "pending" || cm.status === "hidden" ? cm.status : "visible",
+        likes: 0,
+        ipHash: "legacy",
+        userAgent: "",
+        language: "en",
+        createdAt,
+        updatedAt: createdAt,
+        editedAt: null,
+        reported: false,
+      },
+      $unset: { name: "", body: "", userId: "", email: "", ip: "", ipAddress: "" },
+    });
+  }
 }
 
 async function ensureIndexes(c: DB) {
@@ -98,7 +131,15 @@ async function ensureIndexes(c: DB) {
     c.likes.createIndex({ visitorId: 1, postId: 1 }, { unique: true }),
     c.likes.createIndex({ postId: 1 }),
     c.comments.createIndex({ postId: 1, status: 1, createdAt: -1 }),
+    c.comments.createIndex({ parentId: 1, createdAt: 1 }),
     c.comments.createIndex({ status: 1, createdAt: -1 }),
+    c.comments.createIndex({ reported: 1, status: 1, createdAt: -1 }),
+    c.comments.createIndex({ "author.userId": 1, createdAt: -1 }),
+    c.comments.createIndex({ emailHash: 1, createdAt: -1 }),
+    c.comments.createIndex({ ipHash: 1, createdAt: -1 }),
+    c.commentLikes.createIndex({ commentId: 1, actorId: 1 }, { unique: true }),
+    c.commentLikes.createIndex({ actorId: 1 }),
+    c.commentRateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     c.highlights.createIndex({ postId: 1 }),
     c.revisions.createIndex({ postId: 1, createdAt: -1 }),
     c.activity.createIndex({ createdAt: -1 }),
@@ -136,6 +177,7 @@ async function create(): Promise<DB> {
   await c.db.command({ ping: 1 });
   console.info(`[db] MongoDB connected (${c.db.databaseName})`);
   await migrate(c);
+  await migrateComments(c);
   await ensureIndexes(c);
   const { migrateCategories, ensurePages } = await import("./migrations");
   await migrateCategories(c);

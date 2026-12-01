@@ -7,6 +7,7 @@ export type SiteSettings = {
   homepageShowcase: { postIds: string[]; autoplay: boolean; interval: number };
   topBlogs: { postIds: string[]; enabled: boolean; heading: string };
   moreStories: { postIds: string[]; enabled: boolean; heading: string; initialVisible: number; showSearch: boolean; showSort: boolean; showDueToday: boolean; dueDates: Record<string, string>; descriptions: Record<string, string> };
+  comments: { guestsAllowed: boolean; approveNewGuests: boolean };
 };
 
 const DEFAULTS: SiteSettings = {
@@ -15,6 +16,7 @@ const DEFAULTS: SiteSettings = {
   homepageShowcase: { postIds: [], autoplay: true, interval: 3000 },
   topBlogs: { postIds: [], enabled: true, heading: "Top Blogs" },
   moreStories: { postIds: [], enabled: true, heading: "More stories", initialVisible: 5, showSearch: true, showSort: true, showDueToday: true, dueDates: {}, descriptions: {} },
+  comments: { guestsAllowed: true, approveNewGuests: true },
 };
 
 export async function getSettings(): Promise<SiteSettings> {

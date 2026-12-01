@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { Card } from "./shell";
 
-type S = { plagiarismMin: number; siteTagline: string; homepageShowcase: { postIds: string[]; autoplay: boolean; interval: number }; topBlogs: { postIds: string[]; enabled: boolean; heading: string }; moreStories: { postIds: string[]; enabled: boolean; heading: string; initialVisible: number; showSearch: boolean; showSort: boolean; showDueToday: boolean; dueDates: Record<string, string>; descriptions: Record<string, string> } };
+type S = { plagiarismMin: number; siteTagline: string; homepageShowcase: { postIds: string[]; autoplay: boolean; interval: number }; topBlogs: { postIds: string[]; enabled: boolean; heading: string }; moreStories: { postIds: string[]; enabled: boolean; heading: string; initialVisible: number; showSearch: boolean; showSort: boolean; showDueToday: boolean; dueDates: Record<string, string>; descriptions: Record<string, string> }; comments: { guestsAllowed: boolean; approveNewGuests: boolean } };
 type ShowcasePost = { id: string; title: string; locale: string; coverImage: string | null };
 
 function Row({ label, hint, children }: { label: string; hint: string; children: React.ReactNode }) {
@@ -43,6 +43,15 @@ export function SettingsForm({ initial, integrations, showcasePosts }: { initial
           <div className="flex items-center gap-3"><input type="range" min={0} max={100} value={s.plagiarismMin} onChange={(e) => setS({ ...s, plagiarismMin: Number(e.target.value) })} className="flex-1 accent-[#4E6B44]" /><span className="w-12 text-right">{s.plagiarismMin}%</span></div>
         </Row>
         <Row label="Site tagline" hint="Used in the browser title of the home page."><input className={input} value={s.siteTagline} onChange={(e) => setS({ ...s, siteTagline: e.target.value })} /></Row>
+      </Card>
+      <Card>
+        <h3 className="px-6 pt-6 text-[17px]">Comments</h3>
+        <Row label="Allow guest comments" hint="Visitors can comment without signing in.">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.comments.guestsAllowed} onChange={(e) => setS({ ...s, comments: { ...s.comments, guestsAllowed: e.target.checked } })} /> Enabled</label>
+        </Row>
+        <Row label="Review first guest comments" hint="Hold each guest's first comment until a moderator approves it.">
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.comments.approveNewGuests} onChange={(e) => setS({ ...s, comments: { ...s.comments, approveNewGuests: e.target.checked } })} /> Enabled</label>
+        </Row>
       </Card>
       <Card>
         <div className="px-6 pt-6"><h3 className="text-[17px]">More Stories</h3><p className="mt-1 text-sm text-ink-soft">Manage the compact article list below the homepage hero.</p></div>

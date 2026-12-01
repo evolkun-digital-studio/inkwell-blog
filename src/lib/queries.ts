@@ -89,7 +89,7 @@ export type FeedPostJSON = Omit<FeedPost, "publishedAt"> & { publishedAt: string
 export const FEED_PAGE = 10;
 
 type PostDoc = Doc<Post>;
-/** Adds author, publication, approved-comment counts and the visitor's like state to posts (app-side join). */
+/** Adds author, publication, visible-comment counts and the visitor's like state to posts (app-side join). */
 async function hydrate(db: DB, posts: PostDoc[], visitorId?: string | null): Promise<FeedPost[]> {
   if (!posts.length) return [];
   const ids = posts.map((p) => p._id);
@@ -97,7 +97,7 @@ async function hydrate(db: DB, posts: PostDoc[], visitorId?: string | null): Pro
   const [users, pubs, counts, liked, cats] = await Promise.all([
     db.users.find({ _id: { $in: [...new Set(posts.map((p) => p.authorId))] } }, { projection: { name: 1, username: 1 } }).toArray(),
     db.publications.find({ _id: { $in: [...new Set(posts.map((p) => p.publicationId).filter(Boolean) as string[])] } }).toArray(),
-    db.comments.aggregate<{ _id: string; n: number }>([{ $match: { postId: { $in: ids }, status: "approved" } }, { $group: { _id: "$postId", n: { $sum: 1 } } }]).toArray(),
+    db.comments.aggregate<{ _id: string; n: number }>([{ $match: { postId: { $in: ids }, status: "visible" } }, { $group: { _id: "$postId", n: { $sum: 1 } } }]).toArray(),
     visitorId ? db.likes.find({ visitorId, postId: { $in: ids } }, { projection: { postId: 1 } }).toArray() : Promise.resolve([]),
     catIds.length ? db.categories.find({ _id: { $in: catIds } }, { projection: { name: 1, slug: 1 } }).toArray() : Promise.resolve([]),
   ]);
@@ -229,10 +229,9 @@ export async function getTranslations(groupId: string | null, excludeId: string)
   return posts.map((p) => ({ locale: p.locale, slug: p.slug, username: users.get(p.authorId) ?? "" }));
 }
 
-export async function getComments(postId: string) {
+export async function getCommentCount(postId: string) {
   const db = await getDb();
-  const rows = await db.comments.find({ postId, status: "approved" }).sort({ createdAt: -1 }).limit(200).toArray();
-  return rows.map((r) => ({ id: r._id, body: r.body, createdAt: r.createdAt, name: r.name }));
+  return db.comments.countDocuments({ postId, status: "visible" });
 }
 
 export async function getMoreFromAuthor(authorId: string, locale: string, excludeId: string, visitorId?: string | null) {

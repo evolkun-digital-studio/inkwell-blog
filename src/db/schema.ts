@@ -49,6 +49,7 @@ export type Post = {
   publishedAt: Date | null;
   scheduledAt: Date | null;
   deletedAt: Date | null;
+  commentsEnabled?: boolean;
   createdAt: Date;
   updatedAt: Date;
   authorId: string;
@@ -57,8 +58,27 @@ export type Post = {
 
 /** Anonymous like: one per visitor cookie (inkwell_vid) per post. */
 export type Like = { id: string; visitorId: string; postId: string; createdAt: Date };
-/** Guest comment. Only "approved" comments are shown on the site. */
-export type Comment = { id: string; name: string; body: string; status: "pending" | "approved"; createdAt: Date; postId: string };
+export type Comment = {
+  id: string;
+  postId: string;
+  parentId: string | null;
+  author: { userId: string | null; name: string; avatar: string | null; isGuest: boolean; isPostAuthor?: boolean };
+  emailHash: string | null;
+  text: string;
+  status: "visible" | "pending" | "hidden";
+  likes: number;
+  ipHash: string;
+  userAgent: string;
+  language: string;
+  createdAt: Date;
+  updatedAt: Date;
+  editedAt: Date | null;
+  reported: boolean;
+  reportedAt?: Date | null;
+  hiddenByParent?: boolean;
+};
+export type CommentLike = { id: string; commentId: string; actorId: string; createdAt: Date };
+export type CommentRateLimit = { id: string; count: number; expiresAt: Date };
 export type Highlight = { id: string; text: string; visitorId: string; postId: string };
 export type Revision = { id: string; postId: string; title: string; subtitle: string | null; content: string; note: string | null; userId: string | null; createdAt: Date };
 export type Activity = { id: string; userId: string | null; action: string; targetId: string | null; targetTitle: string | null; createdAt: Date };

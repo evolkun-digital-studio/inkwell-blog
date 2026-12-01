@@ -1,7 +1,7 @@
 import "server-only";
 import type { Filter, Sort } from "mongodb";
 import { escapeRegex, getDb, toApp, type DB } from "@/db";
-import type { Doc, Post } from "@/db/schema";
+import type { Comment, Doc, Post } from "@/db/schema";
 
 type PostDoc = Doc<Post>;
 
@@ -108,15 +108,26 @@ export async function studioTeam() {
   return users.map((u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt, posts: counts.get(u._id) ?? 0 }));
 }
 
-export type CommentRow = { id: string; name: string; body: string; status: string; createdAt: Date; postId: string; postTitle: string; postUrl: string | null };
+export type CommentRow = {
+  id: string; parentId: string | null; name: string; avatar: string | null; text: string; status: string;
+  createdAt: Date; postId: string; postTitle: string; postUrl: string | null; reported: boolean;
+};
 
-/** Guest comments for moderation, newest first. */
-export async function studioComments(status: "pending" | "approved") {
+/** Comments for moderation, newest first, with optional post/status/report filters. */
+export async function studioComments(opts: { status: "all" | "pending" | "visible" | "hidden"; postId?: string; reported?: boolean }) {
   const db = await getDb();
-  const [rows, pending, approved] = await Promise.all([
-    db.comments.find({ status }).sort({ createdAt: -1 }).limit(300).toArray(),
+  const filter: Filter<Doc<Comment>> = {
+    ...(opts.status === "all" ? {} : { status: opts.status }),
+    ...(opts.postId ? { postId: opts.postId } : {}),
+    ...(opts.reported ? { reported: true } : {}),
+  };
+  const [rows, pending, visible, hidden, reported, postRows] = await Promise.all([
+    db.comments.find(filter).sort({ createdAt: -1 }).limit(300).toArray(),
     db.comments.countDocuments({ status: "pending" }),
-    db.comments.countDocuments({ status: "approved" }),
+    db.comments.countDocuments({ status: "visible" }),
+    db.comments.countDocuments({ status: "hidden" }),
+    db.comments.countDocuments({ reported: true }),
+    db.posts.find({}, { projection: { title: 1, locale: 1, slug: 1, authorId: 1, commentsEnabled: 1 } }).sort({ title: 1 }).limit(1000).toArray(),
   ]);
   const posts = await db.posts.find({ _id: { $in: [...new Set(rows.map((r) => r.postId))] } }, { projection: { title: 1, slug: 1, locale: 1, authorId: 1, status: 1 } }).toArray();
   const users = new Map((await db.users.find({ _id: { $in: posts.map((p) => p.authorId) } }, { projection: { username: 1 } }).toArray()).map((u) => [u._id, u.username]));
@@ -124,11 +135,18 @@ export async function studioComments(status: "pending" | "approved") {
   const list: CommentRow[] = rows.map((r) => {
     const p = pm.get(r.postId);
     return {
-      id: r._id, name: r.name, body: r.body, status: r.status, createdAt: r.createdAt, postId: r.postId, postTitle: p?.title ?? "Deleted article",
+      id: r._id, parentId: r.parentId, name: r.author.name, avatar: r.author.avatar, text: r.text,
+      status: r.status, createdAt: r.createdAt, postId: r.postId, postTitle: p?.title ?? "Deleted article", reported: r.reported,
       postUrl: p && p.status === "published" ? `/${p.locale}/@${users.get(p.authorId) ?? ""}/${p.slug}` : null,
     };
   });
-  return { list, counts: { pending, approved } };
+  const selectedPost = opts.postId ? postRows.find((p) => p._id === opts.postId) : undefined;
+  return {
+    list,
+    counts: { pending, visible, hidden, reported },
+    posts: postRows.map((post) => ({ id: post._id, title: post.title, locale: post.locale, commentsEnabled: post.commentsEnabled !== false })),
+    selectedPost: selectedPost ? { id: selectedPost._id, title: selectedPost.title, commentsEnabled: selectedPost.commentsEnabled !== false } : null,
+  };
 }
 
 export async function studioMedia() {
