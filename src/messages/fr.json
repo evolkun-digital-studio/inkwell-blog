@@ -366,6 +366,7 @@
     "postCount": "{n, plural, =0 {Pas encore d'histoire} one {# histoire} other {# histoires}}",
     "readStory": "Lire l'histoire",
     "minRead": "{n} min de lecture",
+    "comments": "{n, plural, one {# réponse} other {# réponses}}",
     "noCategories": "Pas encore de catégories.",
     "contentType_journal": "Journal",
     "contentType_guide": "Guide",

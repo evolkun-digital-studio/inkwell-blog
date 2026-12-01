@@ -366,6 +366,7 @@
     "postCount": "{n, plural, =0 {Nog geen verhalen} one {# verhaal} other {# verhalen}}",
     "readStory": "Lees verhaal",
     "minRead": "{n} min lezen",
+    "comments": "{n, plural, one {# reactie} other {# reacties}}",
     "noCategories": "Nog geen categorieën.",
     "contentType_journal": "Journal",
     "contentType_guide": "Gids",
