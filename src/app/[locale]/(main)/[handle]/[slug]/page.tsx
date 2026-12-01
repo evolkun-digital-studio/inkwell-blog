@@ -21,6 +21,7 @@ import { SITE, SITE_NAME } from "@/lib/config";
 import { breadcrumbList, graph, newsArticle } from "@/lib/schema";
 import { localeUrl } from "@/lib/seo";
 import { formatDate, stripHtml } from "@/lib/utils";
+import { getSettings } from "@/lib/settings";
 
 type Params = { locale: string; handle: string; slug: string };
 const username = (h: string) => decodeURIComponent(h).replace(/^@/, "");
@@ -60,10 +61,11 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   // Staff can preview any status (from the admin editor); everyone else only sees published stories.
   if (post.status !== "published" && !isStaff(await getCurrentUser())) notFound();
   const [t, tl, tn] = await Promise.all([getTranslations("article"), getTranslations("listing"), getTranslations("nav")]);
-  const visitorId = await getVisitorId();
+  const [visitorId, settings] = await Promise.all([getVisitorId(), getSettings()]);
+  const sidebarCfg = settings.articleSidebar;
 
   const [comments, sidebar, translations, top, liked] = await Promise.all([
-    getComments(post.id), getSidebarPosts(post, locale), getPostTranslations(post.translationGroupId, post.id),
+    getComments(post.id), sidebarCfg.enabled ? getSidebarPosts(post, locale, sidebarCfg) : Promise.resolve({ hot: [], recent: [], viewed: [] }), getPostTranslations(post.translationGroupId, post.id),
     getTopHighlight(post.id), isLiked(visitorId, post.id),
   ]);
   const { html: withIds } = withHeadingIds(post.content);
@@ -96,22 +98,23 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
       {/* ── header: 720px reading column ── */}
       <figure className="relative mx-auto mt-8 max-w-[1100px] overflow-hidden rounded-tile sm:mt-12">
         {post.coverImage && <ArticleCover src={post.coverImage} alt={post.coverAlt || post.title} />}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 via-45% to-transparent to-70%" aria-hidden />
-        <header className="absolute inset-0 flex flex-col items-start justify-end overflow-y-auto p-4 text-left text-white sm:p-6 lg:p-8">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 via-45% to-transparent to-70% md:from-black/80 md:via-black/30" aria-hidden />
+        <header className="absolute inset-0 flex flex-col items-start justify-end overflow-y-auto p-4 text-left text-white min-[400px]:p-5 md:p-6 lg:p-8">
         {post.status !== "published" && (
           <p className="mb-3"><span className="inline-flex h-8 items-center rounded-full bg-surface px-3 text-[13px] text-ink">{t("preview", { status: post.status })}</span></p>
         )}
-        <p className="t-eyebrow mt-0 text-[11px] leading-tight text-white/80 md:text-[13px]">
+        <p className="t-eyebrow mt-0 text-[10px] leading-tight text-white/80 md:text-[13px]">
           {category ? <Link href={`/category/${category.slug}`} className="underline-offset-4 hover:text-ink hover:underline">{category.name}</Link> : typeLabel}
         </p>
-        <h1 data-article-title data-speakable="title" className="mt-2 max-w-[820px] text-[16px] leading-[1.2] tracking-[-0.02em] text-white [font-weight:500] [overflow-wrap:anywhere] md:mt-3 md:text-[32px] md:leading-[1.08] md:tracking-[-0.03em] md:[font-family:var(--font-display)]">
+        <h1 data-article-title data-speakable="title" className="mt-1.5 max-w-[820px] text-[20px] leading-[1.3] tracking-[-0.015em] text-white [font-weight:500] [overflow-wrap:anywhere] md:mt-3 md:text-[32px] md:tracking-[-0.03em] md:leading-[1.08] md:tracking-[-0.03em] md:[font-family:var(--font-display)]">
           {post.title}
         </h1>
         {post.subtitle && (
-          <p data-speakable="summary" className="mt-3 max-w-[680px] text-[14px] leading-5 text-white/85 [overflow-wrap:anywhere] md:mt-4 md:text-[16px] md:leading-7">{post.subtitle}</p>
+          <p data-speakable="summary" className="mt-3 hidden max-w-[680px] text-[14px] leading-5 text-white/85 [overflow-wrap:anywhere] md:mt-4 md:block md:text-[16px] md:leading-7">{post.subtitle}</p>
         )}
-        <div className="mt-4 flex items-center justify-start gap-3 text-left text-[14px] text-white/85 md:mt-6">
-          <Avatar name={authorName} size={32} />
+        <div className="mt-2.5 flex items-center justify-start gap-2 text-left text-[11px] text-white/85 md:mt-6 md:gap-3 md:text-[14px]">
+          <Avatar name={authorName} size={24} className="md:hidden" />
+          <Avatar name={authorName} size={32} className="hidden md:inline-flex" />
           <p className="min-w-0">
             <Link href={`/@${author.username}`} className="text-white underline-offset-4 hover:underline">{authorName}</Link>
             <span aria-hidden> · </span>
@@ -121,7 +124,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           </p>
         </div>
         {translations.length > 0 && (
-          <p className="mt-4 text-[14px] text-white/85">
+          <p className="mt-2 text-[11px] text-white/85 md:mt-4 md:text-[14px]">
             {t("alsoIn")}:{" "}
             {translations.map((tr, i) => (
               <span key={tr.locale}>{i > 0 && " · "}<Link href={`/@${tr.username}/${tr.slug}`} locale={tr.locale as Locale} hrefLang={tr.locale} className="text-accent underline-offset-4 hover:underline">{languageNames[tr.locale as Locale]}</Link></span>
@@ -149,7 +152,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
 
           <div className="mt-8"><Comments postId={post.id} initial={comments} /></div>
         </article>
-        <ArticleSidebar posts={sidebar} />
+        <ArticleSidebar posts={sidebar} headings={{ hot: sidebarCfg.hot.heading, recent: sidebarCfg.recent.heading, viewed: sidebarCfg.viewed.heading }} />
       </div>
 
       <Lightbox />

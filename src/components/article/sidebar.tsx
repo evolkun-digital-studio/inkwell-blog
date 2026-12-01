@@ -43,14 +43,14 @@ function Block({ id, title, posts }: { id: string; title: string; posts: FeedPos
 }
 
 /** Right-hand recommendations on the article page: hot posts, recently added and most viewed. */
-export async function ArticleSidebar({ posts }: { posts: SidebarPosts }) {
+export async function ArticleSidebar({ posts, headings = {} }: { posts: SidebarPosts; headings?: { hot?: string; recent?: string; viewed?: string } }) {
   const t = await getTranslations("article");
   if (!posts.hot.length && !posts.recent.length && !posts.viewed.length) return null;
   return (
     <aside aria-label={t("recommended")} className="mt-16 flex min-w-0 flex-col gap-10 lg:mt-0">
-      <Block id="side-hot" title={t("hotPosts")} posts={posts.hot} />
-      <Block id="side-recent" title={t("recentlyAdded")} posts={posts.recent} />
-      <Block id="side-viewed" title={t("mostViewed")} posts={posts.viewed} />
+      <Block id="side-hot" title={headings.hot?.trim() || t("hotPosts")} posts={posts.hot} />
+      <Block id="side-recent" title={headings.recent?.trim() || t("recentlyAdded")} posts={posts.recent} />
+      <Block id="side-viewed" title={headings.viewed?.trim() || t("mostViewed")} posts={posts.viewed} />
     </aside>
   );
 }

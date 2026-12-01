@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity, CalendarDays, ExternalLink, FilePlus2, FileText, FolderTree, Images, Inbox, LayoutGrid, LogOut, MailPlus, MessagesSquare, Notebook, PanelLeft, Search, SearchCheck, Settings2, UserCog, Users, X,
+  Activity, CalendarDays, ExternalLink, FilePlus2, FileText, FolderTree, Images, Inbox, LayoutGrid, LogOut, PanelRight, MailPlus, MessagesSquare, Notebook, PanelLeft, Search, SearchCheck, Settings2, UserCog, Users, X,
 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { LogoMark } from "@/components/ui/logo-mark";
@@ -17,7 +17,7 @@ const NAV = (admin: boolean) => [
   { section: "Content", items: [
     { href: "/admin", label: "Overview", icon: LayoutGrid },
     { href: "/admin/articles", label: "Articles", icon: FileText },
-    ...(admin ? [{ href: "/admin/categories", label: "Categories", icon: FolderTree }] : []),
+    ...(admin ? [{ href: "/admin/categories", label: "Categories", icon: FolderTree }, { href: "/admin/article-sidebar", label: "Article sidebar", icon: PanelRight }] : []),
     { href: "/admin/pages", label: "Pages", icon: Notebook },
     { href: "/admin/media", label: "Media library", icon: Images },
     { href: "/admin/comments", label: "Comments", icon: MessagesSquare },
@@ -41,7 +41,7 @@ const NAV = (admin: boolean) => [
 const TITLES: Record<string, string> = {
   "/admin": "Overview", "/admin/articles": "Articles", "/admin/media": "Media library", "/admin/calendar": "Calendar",
   "/admin/seo": "SEO", "/admin/activity": "Activity", "/admin/comments": "Comments", "/admin/team": "Team", "/admin/settings": "Settings", "/admin/account": "My account",
-  "/admin/categories": "Categories", "/admin/pages": "Pages", "/admin/messages": "Messages", "/admin/subscribers": "Subscribers",
+  "/admin/categories": "Categories", "/admin/article-sidebar": "Article sidebar", "/admin/pages": "Pages", "/admin/messages": "Messages", "/admin/subscribers": "Subscribers",
 };
 const titleFor = (path: string) => TITLES[path] ?? (path.startsWith("/admin/pages/") ? "Edit page" : "Admin");
 

@@ -6,7 +6,8 @@ import { publishedShowcasePosts } from "@/lib/studio-queries";
 
 export default async function SettingsPage() {
   if (!isAdmin(await getCurrentUser())) redirect("/admin");
-  const [s, showcasePosts] = await Promise.all([getSettings(), publishedShowcasePosts()]);
+  const [{ articleSidebar: _sidebar, ...s }, showcasePosts] = await Promise.all([getSettings(), publishedShowcasePosts()]);
+  void _sidebar; // managed on /admin/article-sidebar
   const e = process.env;
   const integrations = [
     { label: "OpenAI", ok: !!e.OPENAI_API_KEY, hint: "OPENAI_API_KEY — plagiarism web check, AI images, and AI writing if no Anthropic key" },

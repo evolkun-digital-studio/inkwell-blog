@@ -1,7 +1,13 @@
 import "server-only";
 import { getDb } from "@/db";
+import { DEFAULT_CATEGORY_SIDEBAR, type CategorySidebarSettings } from "./category-sidebar";
+
+export type SidebarSection = { enabled: boolean; heading: string; postIds: string[]; autoFill: boolean };
+export type ArticleSidebarSettings = { enabled: boolean; perList: number; hot: SidebarSection; recent: SidebarSection; viewed: SidebarSection };
 
 export type SiteSettings = {
+  articleSidebar: ArticleSidebarSettings;
+  categorySidebar: CategorySidebarSettings;
   plagiarismMin: number;
   siteTagline: string;
   homepageShowcase: { postIds: string[]; autoplay: boolean; interval: number };
@@ -9,7 +15,11 @@ export type SiteSettings = {
   moreStories: { postIds: string[]; enabled: boolean; heading: string; initialVisible: number; showSearch: boolean; showSort: boolean; showDueToday: boolean; dueDates: Record<string, string>; descriptions: Record<string, string> };
 };
 
+const SECTION: SidebarSection = { enabled: true, heading: "", postIds: [], autoFill: true };
+
 const DEFAULTS: SiteSettings = {
+  categorySidebar: DEFAULT_CATEGORY_SIDEBAR,
+  articleSidebar: { enabled: true, perList: 4, hot: SECTION, recent: SECTION, viewed: SECTION },
   plagiarismMin: Number(process.env.PLAGIARISM_MIN_SCORE ?? 85),
   siteTagline: "Where good ideas find you",
   homepageShowcase: { postIds: [], autoplay: true, interval: 3000 },

@@ -55,6 +55,20 @@ export async function studioCounts() {
   return c;
 }
 
+/** Every live English story (blog and news) for the article-sidebar pickers; translations follow automatically. */
+/** Live English stories with their category, for the Categories-page sidebar picker. */
+export async function categorySidebarPickerPosts() {
+  const db = await getDb();
+  return db.posts.find({ status: "published", deletedAt: null, locale: "en", publishedAt: { $lte: new Date() } },
+    { projection: { title: 1, categoryId: 1, coverImage: 1 } }).sort({ publishedAt: -1, _id: -1 }).limit(500).toArray();
+}
+
+export async function sidebarPickerPosts() {
+  const db = await getDb();
+  return db.posts.find({ status: "published", deletedAt: null, locale: "en", publishedAt: { $lte: new Date() } },
+    { projection: { title: 1, contentType: 1 } }).sort({ publishedAt: -1, _id: -1 }).limit(300).toArray();
+}
+
 export async function publishedShowcasePosts() {
   const db = await getDb();
   return db.posts.find({ status: "published", deletedAt: null, contentType: { $in: ["journal", "guide", "case-study"] }, coverImage: { $ne: null } },
