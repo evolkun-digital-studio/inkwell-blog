@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "standalone:prepare": "tsx scripts/prepare-standalone.ts",
     "start": "next start",
     "lint": "eslint .",

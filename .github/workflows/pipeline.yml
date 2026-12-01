@@ -79,6 +79,10 @@ jobs:
       - name: Verify Linux x86_64 and Sharp
         run: |
           test "$(uname -m)" = "x86_64"
+          if find .next/standalone/node_modules -type f -path '*/@next/swc-*/*' -name '*.node' -print -quit | grep -q .; then
+            echo "Build-only native SWC binding found in the standalone artifact" >&2
+            exit 1
+          fi
           node -e "require('sharp'); console.log(require('sharp').versions)"
           sharp_node="$(find .next/standalone/node_modules -type f -name 'sharp-*.node' -print -quit)"
           test -n "$sharp_node"
