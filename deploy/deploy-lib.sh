@@ -108,7 +108,8 @@ verify_candidate() {
 }
 
 atomic_symlink() {
-  local target="$1" link="$2" temporary="${link}.tmp.$$"
+  local target="$1" link="$2" temporary
+  temporary="${link}.tmp.$$"
   if [[ -e "$link" ]] && [[ ! -L "$link" ]]; then
     echo "$link exists and is not a symlink" >&2
     return 1
