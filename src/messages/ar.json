@@ -107,7 +107,11 @@
     "breadcrumb": "مسار التنقل",
     "preview": "{status} · معاينة",
     "tags": "الوسوم",
-    "inThisStory": "في هذه القصة"
+    "inThisStory": "في هذه القصة",
+    "hotPosts": "المقالات الرائجة",
+    "recentlyAdded": "أُضيفت مؤخرًا",
+    "mostViewed": "الأكثر مشاهدة",
+    "recommended": "قصص مقترحة"
   },
   "pages": {
     "savedTitle": "المحفوظات",

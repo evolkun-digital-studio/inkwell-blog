@@ -7,16 +7,15 @@ import { ArticleActions } from "@/components/article/actions";
 import { ArticleInteractions } from "@/components/article/interactions";
 import { ArticleBody } from "@/components/article/body";
 import { ArticleCover, Lightbox } from "@/components/article/media";
-import { TableOfContents } from "@/components/article/toc";
+import { ArticleSidebar } from "@/components/article/sidebar";
+import { ViewTracker } from "@/components/article/view-tracker";
 import { Comments } from "@/components/article/comments";
-import { CardGrid, PostCard } from "@/components/posts/cards";
-import { Section, SectionHead } from "@/components/site/section";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getComments, getPost, getRelatedPosts, getTopHighlight, getTranslations as getPostTranslations, isLiked } from "@/lib/queries";
+import { getComments, getPost, getSidebarPosts, getTopHighlight, getTranslations as getPostTranslations, isLiked } from "@/lib/queries";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { getVisitorId } from "@/lib/visitor";
 import { applyHighlight } from "@/lib/highlight";
-import { storyOutline, withHeadingIds } from "@/lib/toc";
+import { withHeadingIds } from "@/lib/toc";
 import { languageNames, type Locale } from "@/i18n/routing";
 import { SITE, SITE_NAME } from "@/lib/config";
 import { breadcrumbList, graph, newsArticle } from "@/lib/schema";
@@ -63,12 +62,11 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const [t, tl, tn] = await Promise.all([getTranslations("article"), getTranslations("listing"), getTranslations("nav")]);
   const visitorId = await getVisitorId();
 
-  const [comments, related, translations, top, liked] = await Promise.all([
-    getComments(post.id), getRelatedPosts(post, visitorId), getPostTranslations(post.translationGroupId, post.id),
+  const [comments, sidebar, translations, top, liked] = await Promise.all([
+    getComments(post.id), getSidebarPosts(post, locale), getPostTranslations(post.translationGroupId, post.id),
     getTopHighlight(post.id), isLiked(visitorId, post.id),
   ]);
-  const { html: withIds, toc } = withHeadingIds(post.content);
-  const outline = storyOutline(post.content, 6);
+  const { html: withIds } = withHeadingIds(post.content);
   const html = applyHighlight(withIds, top?.text);
   const authorName = post.byline || author.name;
   const tags = post.tags.split(",").map((x) => x.trim()).filter(Boolean);
@@ -93,6 +91,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   return (
     <ArticleInteractions postId={post.id} likes={post.likes} liked={liked} comments={comments.length} locale={locale}>
       <JsonLd data={jsonLd} />
+      <ViewTracker postId={post.id} />
 
       {/* ── header: 720px reading column ── */}
       <figure className="relative mx-auto mt-8 max-w-[1100px] overflow-hidden rounded-tile sm:mt-12">
@@ -134,28 +133,8 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
       </figure>
 
 
-      <div className="mx-auto max-w-page px-5 pb-20 pt-12 sm:px-6 md:pt-16 lg:px-8 xl:grid xl:grid-cols-[220px_minmax(0,720px)_220px] xl:justify-between xl:gap-12">
-        {/* left margin (≥1280px): table of contents */}
-        <aside className="no-scrollbar sticky top-[calc(var(--nav-h)+32px)] hidden max-h-[calc(100vh-var(--nav-h)-64px)] self-start overflow-y-auto xl:block">
-          <TableOfContents items={toc} />
-        </aside>
-
-        <article className="mx-auto w-full min-w-0 max-w-reading">
-          {outline.length >= 2 && (
-            <nav aria-label={t("inThisStory")} className="mb-12 xl:hidden">
-              <p className="text-[14px] text-ink [font-weight:500]">{t("inThisStory")}</p>
-              <ol className="mt-3 border-t border-line">
-                {outline.map((o, i) => (
-                  <li key={o.id} className="border-b border-line">
-                    <a href={`#${o.id}`} className="flex min-h-12 items-baseline gap-4 py-3 text-[16px] text-ink underline-offset-4 hover:underline">
-                      <span className="w-6 shrink-0 text-[14px] tabular-nums text-ink-soft">{String(i + 1).padStart(2, "0")}</span>
-                      <span className="min-w-0 [overflow-wrap:anywhere]">{o.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          )}
+      <div className="mx-auto max-w-[1100px] px-4 pb-20 pt-10 sm:px-6 md:pt-12 min-[1100px]:px-0 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] lg:gap-10">
+        <article className="min-w-0 text-left">
           <ArticleBody html={html} postId={post.id} topHighlightCount={top?.n} />
 
           {(category || tags.length > 0) && (
@@ -170,17 +149,9 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
 
           <div className="mt-8"><Comments postId={post.id} initial={comments} /></div>
         </article>
-        <div aria-hidden className="hidden xl:block" />
+        <ArticleSidebar posts={sidebar} />
       </div>
 
-      {related.length > 0 && (
-        <Section aria-labelledby="related-title" className="border-t border-line">
-          <SectionHead id="related-title" title={t("related")} />
-          <CardGrid className="mt-12">
-            {related.map((p) => <li key={p.id}><PostCard post={p} /></li>)}
-          </CardGrid>
-        </Section>
-      )}
       <Lightbox />
     </ArticleInteractions>
   );

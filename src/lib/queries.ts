@@ -438,3 +438,42 @@ export async function getRecentForNewsSitemap(hours = 48) {
   const users = new Map((await db.users.find({ _id: { $in: [...new Set(posts.map((p) => p.authorId))] } }, { projection: { username: 1 } }).toArray()).map((u) => [u._id, u.username]));
   return posts.map((p) => ({ slug: p.slug, locale: p.locale, username: users.get(p.authorId) ?? "", title: p.title, publishedAt: p.publishedAt! }));
 }
+
+/* ------------------------------------------------------------------ */
+/* Article sidebar: hot, recent and most-viewed stories                */
+/* ------------------------------------------------------------------ */
+
+export type SidebarPosts = { hot: FeedPost[]; recent: FeedPost[]; viewed: FeedPost[] };
+
+/**
+ * Three published, already-live lists for the article sidebar (never the story being read). Stories are not
+ * repeated across lists while enough others exist; each list is filled up from the remaining pool otherwise.
+ */
+export async function getSidebarPosts(post: Pick<Post, "id" | "translationGroupId" | "locale">, locale: string, perList = 4): Promise<SidebarPosts> {
+  const db = await getDb();
+  const exclude = [post.id];
+  if (post.translationGroupId) {
+    const siblings = await db.posts.find({ translationGroupId: post.translationGroupId }, { projection: { _id: 1 } }).toArray();
+    exclude.push(...siblings.map((s) => s._id));
+  }
+  const base = { ...LIVE, locale: CANONICAL_LOCALE, _id: { $nin: exclude }, publishedAt: { $lte: new Date() } };
+  const pool = perList * 3;
+  const find = (sort: Record<string, 1 | -1>) => db.posts.find(base, { projection: listProjection }).sort(sort).limit(pool).toArray() as Promise<PostDoc[]>;
+  const [hot, recent, viewed] = await Promise.all([
+    find({ isFeatured: -1, likes: -1, views: -1, publishedAt: -1 }),
+    find({ publishedAt: -1 }),
+    find({ views: -1, publishedAt: -1 }),
+  ]);
+  const used = new Set<string>();
+  const take = (list: PostDoc[]) => {
+    const chosen = [...list.filter((p) => !used.has(p._id)), ...list.filter((p) => used.has(p._id))].slice(0, perList);
+    chosen.forEach((p) => used.add(p._id));
+    return chosen;
+  };
+  const picked = { hot: take(hot), recent: take(recent), viewed: take(viewed) };
+  const all = [...new Map([...picked.hot, ...picked.recent, ...picked.viewed].map((p) => [p._id, p])).values()];
+  const feed = await hydrate(db, await localizePosts(db, all, locale));
+  const byCanon = new Map(all.map((p, i) => [p._id, feed[i]]));
+  const out = (list: PostDoc[]) => list.map((p) => byCanon.get(p._id)).filter((f): f is FeedPost => !!f);
+  return { hot: out(picked.hot), recent: out(picked.recent), viewed: out(picked.viewed) };
+}
