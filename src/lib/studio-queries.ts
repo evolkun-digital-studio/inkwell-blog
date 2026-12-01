@@ -2,6 +2,7 @@ import "server-only";
 import type { Filter, Sort } from "mongodb";
 import { escapeRegex, getDb, toApp, type DB } from "@/db";
 import type { Comment, Doc, Post } from "@/db/schema";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
 type PostDoc = Doc<Post>;
 
@@ -173,7 +174,8 @@ export async function studioPost(id: string) {
   const post = await db.posts.findOne({ _id: id });
   if (!post) return null;
   const author = await db.users.findOne({ _id: post.authorId }, { projection: { username: 1, name: 1 } });
-  return { post: toApp(post) as Post, authorUsername: author?.username ?? "", authorName: author?.name ?? "" };
+  const appPost = toApp(post) as Post;
+  return { post: { ...appPost, content: sanitizeRichHtml(appPost.content), coverCredit: appPost.coverCredit ? sanitizeRichHtml(appPost.coverCredit) : null }, authorUsername: author?.username ?? "", authorName: author?.name ?? "" };
 }
 
 /* ---------------- categories / pages / messages / media (admin) ---------------- */
@@ -203,7 +205,9 @@ export async function studioPages() {
 
 export async function studioPage(key: string) {
   const db = await getDb();
-  return toApp(await db.pages.findOne({ _id: key as never }));
+  const page = toApp(await db.pages.findOne({ _id: key as never }));
+  if (!page) return null;
+  return { ...page, content: Object.fromEntries(Object.entries(page.content).map(([locale, html]) => [locale, sanitizeRichHtml(html)])) as typeof page.content };
 }
 
 export async function unreadMessages() {

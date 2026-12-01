@@ -1,15 +1,14 @@
 import { getDb, isDuplicate, newId } from "@/db";
-import { clientIp, hit } from "@/lib/api";
 import { ensureVisitorId } from "@/lib/visitor";
+import { consumeDbRateLimit, rateLimitResponse, requestActor } from "@/lib/rate-limit";
 
 /** Anonymous like toggle, keyed by the inkwell_vid visitor cookie. Returns the new state and total. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const visitorId = await ensureVisitorId();
-  if (hit(`like:v:${visitorId}`, 30) || hit(`like:ip:${clientIp(req)}`, 60)) {
-    return Response.json({ error: "Too many likes — slow down a little." }, { status: 429 });
-  }
   const db = await getDb();
+  const rate = await consumeDbRateLimit(db, { namespace: "post-like", actors: [requestActor(req), `visitor:${visitorId}`], limit: 30, windowMs: 60_000 });
+  if (rate.limited) return rateLimitResponse(rate.retryAfter, "Too many likes — slow down a little.");
   const post = await db.posts.findOne({ _id: id, status: "published", deletedAt: null }, { projection: { _id: 1 } });
   if (!post) return Response.json({ error: "Story not found." }, { status: 404 });
 

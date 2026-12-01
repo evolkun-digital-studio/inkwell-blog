@@ -1,5 +1,6 @@
 import type { DB } from "./index";
 import { hashPassword } from "../lib/password";
+import { readBootstrapAdmin } from "../lib/admin-bootstrap";
 
 type SeedPost = {
   slug: string; locale: "en" | "nl" | "fr"; group?: string; title: string; subtitle: string;
@@ -9,16 +10,6 @@ type SeedPost = {
 
 const p = (paras: string[]) =>
   paras.map((x) => (x.startsWith("<") ? x : `<p>${x}</p>`)).join("\n");
-
-/** 
- * The first admin of an empty database. Override with ADMIN_LOGIN / ADMIN_PASSWORD in .env;
- * the login ID and password can be changed later in Admin → My account.
- */
-export const FIRST_ADMIN = {
-  username: "admin", name: "Site Admin", bio: "Runs this publication.",
-  email: (process.env.ADMIN_LOGIN || "inkwell@admin").toLowerCase(),
-  password: process.env.ADMIN_PASSWORD || "admin@123123",
-};
 
 /** Bylines for the demo articles (they are owned by the admin account; no extra logins are created). */
 const SEED_BYLINES: Record<string, string> = {
@@ -217,17 +208,16 @@ export function readingTimeOf(html: string) {
   return Math.max(1, Math.round(words / 220));
 }
 
-export async function seedIfEmpty(db: DB) {
+export async function seedIfEmpty(db: DB, admin = readBootstrapAdmin()) {
   if ((await db.users.countDocuments({}, { limit: 1 })) > 0) return;
-  await seed(db);
+  await seed(db, admin);
 }
 
-export async function seed(db: DB) {
+export async function seed(db: DB, admin = readBootstrapAdmin()) {
   const now = new Date();
   const id = () => crypto.randomUUID();
   const adminId = id();
-  const a = FIRST_ADMIN;
-  await db.users.insertOne({ _id: adminId, avatar: null, createdAt: now, username: a.username, name: a.name, email: a.email, bio: a.bio, role: "admin", passwordHash: hashPassword(a.password) });
+  await db.users.insertOne({ _id: adminId, avatar: null, createdAt: now, username: "admin", name: "Site Admin", email: admin.email, bio: "Runs this publication.", role: "admin", passwordHash: hashPassword(admin.password) });
   const pubIds: Record<string, string> = {};
   for (const pb of SEED_PUBS) {
     const _id = id();

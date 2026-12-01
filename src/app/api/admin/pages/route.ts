@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { guard, logActivity, requireStaff } from "@/lib/auth";
 import { safeMapEmbed } from "@/lib/map-embed";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
 const L = (max: number) => z.object({ en: z.string().max(max), nl: z.string().max(max), fr: z.string().max(max) });
 const Value = z.object({ title: z.string().trim().max(80), text: z.string().trim().max(300) });
@@ -29,6 +30,7 @@ export const PATCH = guard(async (req: Request) => {
     return Response.json({ error: `Check the field “${field}”.` }, { status: 400 });
   }
   const b = parsed.data;
+  const content = Object.fromEntries(Object.entries(b.content).map(([locale, html]) => [locale, sanitizeRichHtml(html)])) as typeof b.content;
   if (b.mapEmbedUrl && !safeMapEmbed(b.mapEmbedUrl)) {
     return Response.json({ error: "The map must be an https embed link from Google Maps, OpenStreetMap or Apple Maps." }, { status: 400 });
   }
@@ -36,7 +38,7 @@ export const PATCH = guard(async (req: Request) => {
   const db = await getDb();
   const updatedAt = new Date();
   await db.pages.updateOne({ _id: b.key }, { $set: {
-    title: b.title, intro: b.intro, content: b.content, metaTitle: b.metaTitle, metaDescription: b.metaDescription,
+    title: b.title, intro: b.intro, content, metaTitle: b.metaTitle, metaDescription: b.metaDescription,
     ...(b.values ? { values: b.values } : {}),
     email: b.email || null, phone: b.phone || null, address: b.address || null, mapEmbedUrl: b.mapEmbedUrl ? safeMapEmbed(b.mapEmbedUrl) : null,
     updatedAt, updatedBy: user.id,

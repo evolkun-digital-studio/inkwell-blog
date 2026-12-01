@@ -1,8 +1,9 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { EditorContent, useEditor } from "@tiptap/react";
 import {
   AlertTriangle, ArrowLeft, Copy, ExternalLink, Eye, ImagePlus, ImageOff, Link2, Loader2, MoreHorizontal, PanelRight, Redo2, Rocket, Trash2, Undo2, X,
@@ -10,6 +11,7 @@ import {
 import { cn, slugify, wordCount } from "@/lib/utils";
 import { RichTextEditor } from "@/components/admin/form-controls";
 import { seoScore } from "@/lib/seo-score";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { PlagiarismHighlight, findRanges, plagKey } from "./plag-decorations";
 import { ImagePicker, type PickerMode, type PickerTab } from "./image-picker";
 import { editorExtensions } from "./extensions";
@@ -27,9 +29,11 @@ type AltProblem = { cover: boolean; images: { pos: number; src: string; index: n
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 export function StudioEditor({ initial, publications, categories: initialCategories, isAdmin, siteHost, initialTab = "document" }: Props) {
+  const router = useRouter();
   const [draft, setDraft] = useState<Draft>(initial);
+  // latest draft for async handlers (also updated synchronously in `update` and `send`)
   const draftRef = useRef(draft);
-  draftRef.current = draft;
+  useLayoutEffect(() => { draftRef.current = draft; }, [draft]);
   const [saveState, setSaveState] = useState<"idle" | "dirty" | "saving" | "saved" | "error">(initial.id ? "saved" : "idle");
   const [savedAt, setSavedAt] = useState<Date | null>(initial.updatedAt ? new Date(initial.updatedAt) : null);
   const [sideOpen, setSideOpen] = useState(true);
@@ -38,8 +42,6 @@ export function StudioEditor({ initial, publications, categories: initialCategor
   const [categories, setCategories] = useState<CategoryOption[]>(initialCategories);
   const [altBlocked, setAltBlocked] = useState<AltProblem | null>(null);
   const [coverSignal, setCoverSignal] = useState(0);
-  const replaceRef = useRef<(pos: number) => void>(() => {});
-  replaceRef.current = (pos: number) => setPicker({ mode: "replace", tab: "stock", pos });
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState("");
   const [plag, setPlag] = useState<PlagResult | null>(null);
@@ -56,11 +58,11 @@ export function StudioEditor({ initial, publications, categories: initialCategor
   const summaryRef = useRef<HTMLTextAreaElement>(null);
 
   const live = draft.status === "published" || draft.status === "scheduled";
-  const flash = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2500); };
+  const flash = useCallback((m: string) => { setToast(m); setTimeout(() => setToast(""), 2500); }, []);
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [...editorExtensions({ onReplaceImage: (pos) => replaceRef.current(pos) }), PlagiarismHighlight],
+    extensions: [...editorExtensions({ onReplaceImage: (pos) => setPicker({ mode: "replace", tab: "stock", pos }) }), PlagiarismHighlight],
     content: initial.content,
     editorProps: { attributes: { class: "article-body", "aria-label": "Article body" } },
     onUpdate: ({ editor }) => update({ content: editor.getHTML() }),
@@ -121,18 +123,17 @@ export function StudioEditor({ initial, publications, categories: initialCategor
     return () => window.removeEventListener("beforeunload", warn);
   }, [saveState]);
 
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveDraft(); }
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  });
-
   // autosize title + summary
   useEffect(() => {
     for (const el of [titleRef.current, summaryRef.current]) if (el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
   }, [draft.title, draft.subtitle]);
+
+  /** Images (cover + inline) without alt text. Publishing is blocked until they're fixed (admins may override). */
+  const altProblems = (): AltProblem | null => {
+    const cover = !!draftRef.current.coverImage && !draftRef.current.coverAlt.trim();
+    const images = editor ? imagesMissingAlt(editor.state.doc) : [];
+    return cover || images.length ? { cover, images } : null;
+  };
 
   const saveDraft = async () => {
     clearTimeout(saveTimer.current);
@@ -146,12 +147,14 @@ export function StudioEditor({ initial, publications, categories: initialCategor
     flash(isPublished ? "Changes are live" : draftRef.current.status === "scheduled" ? "Saved — still scheduled" : "Draft saved");
   };
 
-  /** Images (cover + inline) without alt text. Publishing is blocked until they're fixed (admins may override). */
-  const altProblems = (): AltProblem | null => {
-    const cover = !!draftRef.current.coverImage && !draftRef.current.coverAlt.trim();
-    const images = editor ? imagesMissingAlt(editor.state.doc) : [];
-    return cover || images.length ? { cover, images } : null;
-  };
+  // ⌘S / Ctrl+S saves
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") { e.preventDefault(); saveDraft(); }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
 
   const focusImage = useCallback((pos: number) => {
     if (!editor) return;
@@ -206,6 +209,12 @@ export function StudioEditor({ initial, publications, categories: initialCategor
     setBusy("");
   };
 
+  /** Opens another article in the editor; asks first when there are unsaved changes (the page used to reload and the browser asked). */
+  const leaveTo = (href: string) => {
+    if ((saveState === "dirty" || saveState === "saving") && !window.confirm("You have unsaved changes. Leave this article anyway?")) return;
+    router.push(href);
+  };
+
   const menuAction = async (a: "duplicate" | "trash") => {
     setMenu(false);
     const id = draftRef.current.id;
@@ -213,8 +222,8 @@ export function StudioEditor({ initial, publications, categories: initialCategor
     if (a === "trash" && !window.confirm("Move this article to trash?")) return;
     const r = await fetch("/api/admin/posts/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: [id], action: a }) });
     const d = await r.json();
-    if (a === "trash") window.location.href = "/admin/articles?tab=deleted";
-    else if (d.created?.[0]) window.location.href = `/admin/articles/${d.created[0]}`;
+    if (a === "trash") router.push("/admin/articles?tab=deleted");
+    else if (d.created?.[0]) leaveTo(`/admin/articles/${d.created[0]}`);
   };
 
   // ---------- plagiarism ----------
@@ -227,7 +236,7 @@ export function StudioEditor({ initial, publications, categories: initialCategor
     setPlag(res);
     editor.view.dispatch(editor.state.tr.setMeta(plagKey, res.matches.map((m) => m.sentence)));
     return res;
-  }, [editor]);
+  }, [editor, flash]);
 
   const fixPlagiarism = useCallback(async (res: PlagResult) => {
     if (!editor || !res.matches.length) return null;
@@ -365,7 +374,7 @@ export function StudioEditor({ initial, publications, categories: initialCategor
                   <button onClick={() => setPicker({ mode: "cover", tab: "stock" })} className="rounded-full bg-white/95 px-3 py-1.5 text-sm shadow">Change</button>
                   <button onClick={() => update({ coverImage: null, coverAlt: "", coverCredit: null })} className="rounded-full bg-white/95 p-1.5 shadow" aria-label="Remove cover"><X size={16} /></button>
                 </div>
-                {draft.coverCredit && <figcaption className="mt-2 text-center text-sm text-ink-soft" dangerouslySetInnerHTML={{ __html: draft.coverCredit }} />}
+                {draft.coverCredit && <figcaption className="mt-2 text-center text-sm text-ink-soft" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(draft.coverCredit) }} />}
               </figure>
             ) : (
               <div className="flex flex-col items-center rounded-2xl border border-dashed border-black/[0.15] px-6 py-12 text-center">
@@ -419,7 +428,7 @@ export function StudioEditor({ initial, publications, categories: initialCategor
               categories={categories} onCategoryCreated={(c) => setCategories((l) => [...l, c])} onFocusImage={focusImage} onFocusCover={focusCover} coverSignal={coverSignal}
               selection={selection} onPickCover={() => setPicker({ mode: "cover", tab: "stock" })}
               onRestore={(r) => { editor.commands.setContent(r.content); update({ title: r.title, subtitle: r.subtitle ?? "", content: editor.getHTML() }); flash("Version restored — save to keep it"); }}
-              onOpenTranslation={(id) => { window.location.href = `/admin/articles/${id}`; }} />
+              onOpenTranslation={(id) => leaveTo(`/admin/articles/${id}`)} />
           </aside>
         )}
       </div>

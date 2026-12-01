@@ -30,18 +30,24 @@ export function maskProfanity(text: string, language: string) {
 }
 
 export function hashPrivate(value: string) {
-  return createHmac("sha256", formSecret())
+  return createHmac("sha256", formSecrets()[0])
     .update(value)
     .digest("hex");
 }
 
-function formSecret() {
-  return process.env.COMMENT_HASH_SECRET || process.env.MONGODB_URI || "inkwell-comments";
+export function hashPrivateCandidates(value: string) {
+  return [...new Set(formSecrets().map((secret) => createHmac("sha256", secret).update(value).digest("hex")))];
+}
+
+function formSecrets() {
+  const current = process.env.COMMENT_HASH_SECRET;
+  if (!current || current.length < 32) throw new Error("COMMENT_HASH_SECRET is not configured securely.");
+  return [current, process.env.COMMENT_HASH_LEGACY_SECRET].filter((secret): secret is string => !!secret);
 }
 
 export function createCommentFormToken(now = Date.now()) {
   const payload = `${now}.${randomBytes(16).toString("hex")}`;
-  const signature = createHmac("sha256", formSecret()).update(payload).digest("hex");
+  const signature = createHmac("sha256", formSecrets()[0]).update(payload).digest("hex");
   return `${payload}.${signature}`;
 }
 
@@ -49,9 +55,12 @@ export function validateCommentFormToken(token: string, now = Date.now()): "inva
   const [timestamp, nonce, signature, ...rest] = token.split(".");
   if (rest.length || !/^\d+$/.test(timestamp ?? "") || !/^[a-f\d]{32}$/i.test(nonce ?? "") || !/^[a-f\d]{64}$/i.test(signature ?? "")) return "invalid";
   const payload = `${timestamp}.${nonce}`;
-  const expected = createHmac("sha256", formSecret()).update(payload).digest();
   const received = Buffer.from(signature, "hex");
-  if (received.length !== expected.length || !timingSafeEqual(received, expected)) return "invalid";
+  const valid = formSecrets().some((secret) => {
+    const expected = createHmac("sha256", secret).update(payload).digest();
+    return received.length === expected.length && timingSafeEqual(received, expected);
+  });
+  if (!valid) return "invalid";
   const age = now - Number(timestamp);
   if (age < 3000) return "tooFast";
   if (age > 86_400_000) return "expired";

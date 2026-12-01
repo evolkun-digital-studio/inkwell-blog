@@ -26,7 +26,8 @@ export function Shell({ children, footer }: { children: React.ReactNode; footer:
   const [paletteOpen, setPaletteOpen] = useState(false);
   const pathname = usePathname();
 
-  useEffect(() => setMobileOpen(false), [pathname]);
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) { setMenuPath(pathname); setMobileOpen(false); }
   // ⌘K / Ctrl+K opens the search palette from anywhere; Esc closes the mobile menu
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

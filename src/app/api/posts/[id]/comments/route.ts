@@ -3,11 +3,11 @@ import type { Filter } from "mongodb";
 import { getDb, newId } from "@/db";
 import type { Comment, Doc } from "@/db/schema";
 import { getCurrentUser, isStaff } from "@/lib/auth";
-import { clientIp } from "@/lib/api";
 import { findLink } from "@/lib/comments/noLinks";
-import { cleanCommentName, cleanCommentText, commentRateLimited, createCommentFormToken, hashPrivate, maskProfanity, validateCommentFormToken } from "@/lib/comments/security";
+import { cleanCommentName, cleanCommentText, commentRateLimited, createCommentFormToken, hashPrivate, hashPrivateCandidates, maskProfanity, validateCommentFormToken } from "@/lib/comments/security";
 import { getSettings } from "@/lib/settings";
 import { ensureVisitorId, getVisitorId } from "@/lib/visitor";
+import { rateLimitResponse, requestActor } from "@/lib/rate-limit";
 
 const LOCALES = ["en", "nl", "fr", "ar", "pt"] as const;
 const NO_LINK_MESSAGE: Record<(typeof LOCALES)[number], string> = {
@@ -158,15 +158,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!user && !settings.comments.guestsAllowed) return Response.json({ error: "guestsDisabled" }, { status: 403 });
 
   const visitorId = await ensureVisitorId();
-  const ipHash = hashPrivate(clientIp(req));
-  if (await commentRateLimited(db, ipHash, user?.id ?? null)) return Response.json({ error: "rate" }, { status: 429 });
+  const actor = requestActor(req);
+  const ipHash = hashPrivate(actor);
+  const ipHashes = hashPrivateCandidates(actor);
+  if (await commentRateLimited(db, ipHash, user?.id ?? null)) return rateLimitResponse(60);
 
   const email = input.email?.trim().toLowerCase();
   const emailHash = email ? hashPrivate(email) : null;
+  const emailHashes = email ? hashPrivateCandidates(email) : [];
   const safeText = maskProfanity(text, input.language);
   const duplicateKey = user
     ? { "author.userId": user.id }
-    : emailHash ? { emailHash } : { ipHash };
+    : emailHash ? { emailHash: { $in: emailHashes } } : { ipHash: { $in: ipHashes } };
   const duplicate = await db.comments.findOne({
     ...duplicateKey,
     text: { $regex: `^${safeText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
@@ -184,7 +187,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!user && settings.comments.approveNewGuests) {
     const priorVisible = await db.comments.findOne({
       status: "visible", "author.isGuest": true,
-      $or: [{ ipHash }, ...(emailHash ? [{ emailHash }] : [])],
+      $or: [{ ipHash: { $in: ipHashes } }, ...(emailHash ? [{ emailHash: { $in: emailHashes } }] : [])],
     }, { projection: { _id: 1 } });
     if (!priorVisible) status = "pending";
   }

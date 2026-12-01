@@ -4,15 +4,17 @@ import { cookies } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 import { getDb, newId, toApp } from "@/db";
 import type { User } from "@/db/schema";
+import { assertSameOrigin, RequestSecurityError } from "./request-security";
+import { isAdministratorRole, isStaffRole, type StaffRole } from "./auth-policy";
 
 export { SESSION_COOKIE } from "./cookie-name";
 import { SESSION_COOKIE } from "./cookie-name";
 const SESSION_DAYS = 30;
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
 
-export type Role = "admin" | "subadmin";
-export const isStaff = (u?: Pick<User, "role"> | null) => u?.role === "admin" || u?.role === "subadmin";
-export const isAdmin = (u?: Pick<User, "role"> | null) => u?.role === "admin";
+export type Role = StaffRole;
+export const isStaff = isStaffRole;
+export const isAdmin = isAdministratorRole;
 
 export async function createSession(userId: string) {
   const token = randomBytes(32).toString("hex");
@@ -20,7 +22,7 @@ export async function createSession(userId: string) {
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400000);
   await db.sessions.insertOne({ _id: sha(token), userId, expiresAt });
   (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires: expiresAt,
+    httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/", expires: expiresAt, priority: "high",
   });
 }
 
@@ -79,8 +81,12 @@ export async function requireAdmin() {
 /** Wraps a route handler so AuthErrors become JSON responses. */
 export function guard<A extends unknown[]>(fn: (...args: A) => Promise<Response>) {
   return async (...args: A) => {
-    try { return await fn(...args); } catch (e) {
+    try {
+      if (args[0] instanceof Request) assertSameOrigin(args[0]);
+      return await fn(...args);
+    } catch (e) {
       if (e instanceof AuthError) return Response.json({ error: e.message }, { status: e.status });
+      if (e instanceof RequestSecurityError) return Response.json({ error: "Request rejected." }, { status: e.status });
       throw e;
     }
   };

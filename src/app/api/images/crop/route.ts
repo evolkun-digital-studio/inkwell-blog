@@ -1,6 +1,10 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { assertPublicRemoteHost, detectImageType, validateRemoteImageUrl } from "@/lib/image-security";
+import { resolveStorageConfig } from "@/lib/runtime-config";
+import { getDb } from "@/db";
+import { consumeDbRateLimit, rateLimitResponse, requestActor } from "@/lib/rate-limit";
 
 /**
  * GET /api/images/crop?src=/seed/cover-1.svg&ar=16x9
@@ -14,22 +18,27 @@ const MAX_BYTES = 15 * 1024 * 1024;
 const WIDTH = 1200;
 
 async function load(src: string): Promise<Buffer | null> {
-  if (src.startsWith("/seed/")) return readFile(path.join(process.cwd(), "public", "seed", path.basename(src))).catch(() => null);
+  if (/^\/seed\/[\w.-]+$/.test(src)) return readFile(path.join(process.cwd(), "public", "seed", path.basename(src))).catch(() => null);
   if (src.startsWith("/api/uploads/")) {
     const name = path.basename(src);
-    if (!/^[\w.-]+$/.test(name)) return null;
-    return readFile(path.join(process.cwd(), ".data", "uploads", name)).catch(() => null);
+    if (src !== `/api/uploads/${name}` || !/^[\w.-]+$/.test(name)) return null;
+    const storage = resolveStorageConfig();
+    if (storage.mode !== "local" && storage.mode !== "filesystem") return null;
+    return readFile(/* turbopackIgnore: true */ path.join(storage.directory, name)).catch(() => null);
   }
+  const hosts = new Set(HOSTS);
+  try { if (process.env.R2_PUBLIC_URL) hosts.add(new URL(process.env.R2_PUBLIC_URL).hostname); } catch { return null; }
   let url: URL;
-  try { url = new URL(src); } catch { return null; }
-  if (url.protocol !== "https:" || !HOSTS.has(url.hostname)) return null;
+  try { url = validateRemoteImageUrl(src, hosts); await assertPublicRemoteHost(url); } catch { return null; }
   const r = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(10_000) }).catch(() => null);
   if (!r?.ok || Number(r.headers.get("content-length") ?? 0) > MAX_BYTES) return null;
   const buf = Buffer.from(await r.arrayBuffer());
-  return buf.length > MAX_BYTES ? null : buf;
+  return buf.length > MAX_BYTES || !detectImageType(buf) ? null : buf;
 }
 
 export async function GET(req: Request) {
+  const rate = await consumeDbRateLimit(await getDb(), { namespace: "image-crop", actors: [requestActor(req)], limit: 120, windowMs: 60_000 });
+  if (rate.limited) return rateLimitResponse(rate.retryAfter);
   const sp = new URL(req.url).searchParams;
   const src = sp.get("src") ?? "";
   const ratio = RATIOS[sp.get("ar") ?? ""];

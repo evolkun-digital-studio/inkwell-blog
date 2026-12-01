@@ -10,6 +10,7 @@ import { SITE } from "@/lib/config";
 import { breadcrumbList, contactPage, graph } from "@/lib/schema";
 import { localeUrl, pageMetadata } from "@/lib/seo";
 import { safeMapEmbed } from "@/lib/map-embed";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -51,7 +52,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
         <div className="min-w-0 space-y-5 lg:col-span-5">
           <aside aria-labelledby="details-title" className="tile p-7 sm:p-8">
             <h2 id="details-title" className="text-[22px] leading-tight tracking-[-0.015em] text-ink [font-weight:500]">{t("detailsTitle")}</h2>
-            <div className="article-body mt-3 text-[16px] text-ink-soft sm:text-[16px]" dangerouslySetInnerHTML={{ __html: pick(p.content, locale) }} />
+            <div className="article-body mt-3 text-[16px] text-ink-soft sm:text-[16px]" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(pick(p.content, locale)) }} />
             {details.length > 0 && (
               <dl className="mt-6 space-y-5">
                 {details.map((d) => (

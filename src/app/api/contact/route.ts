@@ -1,7 +1,7 @@
 import { getDb, newId } from "@/db";
-import { clientIp, hit } from "@/lib/api";
 import { CONTACT_LIMIT_PER_HOUR, ContactSchema } from "@/lib/contact";
 import { SITE_NAME } from "@/lib/config";
+import { consumeDbRateLimit, rateLimitResponse, requestActor } from "@/lib/rate-limit";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -35,9 +35,9 @@ export async function POST(req: Request) {
   const b = parsed.data;
   // Bots fill every field: pretend it worked, store nothing.
   if (b.website) return Response.json({ ok: true });
-  if (hit(`contact:${clientIp(req)}`, CONTACT_LIMIT_PER_HOUR, 3600_000)) return Response.json({ error: "rate" }, { status: 429 });
-
   const db = await getDb();
+  const rate = await consumeDbRateLimit(db, { namespace: "contact", actors: [requestActor(req)], limit: CONTACT_LIMIT_PER_HOUR, windowMs: 3600_000 });
+  if (rate.limited) return rateLimitResponse(rate.retryAfter);
   await db.messages.insertOne({
     _id: newId(), name: b.name, email: b.email.toLowerCase(), subject: b.subject, message: b.message, locale: b.locale, read: false, createdAt: new Date(),
   });

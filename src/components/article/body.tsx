@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Highlighter, MessageSquare } from "lucide-react";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
 /** Renders the article HTML and lets readers highlight passages (saved per visitor, "Top highlight" shown to everyone). */
 export function ArticleBody({ html, postId, topHighlightCount }: { html: string; postId: string; topHighlightCount?: number }) {
   const t = useTranslations("article");
+  const safeHtml = useMemo(() => sanitizeRichHtml(html), [html]);
   const ref = useRef<HTMLDivElement>(null);
   const [pop, setPop] = useState<{ x: number; y: number; text: string; range: Range } | null>(null);
   const [notePos, setNotePos] = useState<number | null>(null);
@@ -14,7 +16,7 @@ export function ArticleBody({ html, postId, topHighlightCount }: { html: string;
   useEffect(() => {
     const mark = ref.current?.querySelector("[data-top-highlight]") as HTMLElement | null;
     if (mark && ref.current) setNotePos(mark.offsetTop);
-  }, [html]);
+  }, [safeHtml]);
 
   useEffect(() => {
     const onUp = () => {
@@ -49,7 +51,7 @@ export function ArticleBody({ html, postId, topHighlightCount }: { html: string;
 
   return (
     <div className="relative">
-      <div ref={ref} data-article-body className="article-body" dangerouslySetInnerHTML={{ __html: html }} />
+      <div ref={ref} data-article-body className="article-body" dangerouslySetInnerHTML={{ __html: safeHtml }} />
       {notePos !== null && (
         <div className="absolute -right-44 hidden w-36 items-center gap-1 text-[13px] text-ink-soft 2xl:flex" style={{ top: notePos }}>
           <MessageSquare size={14} strokeWidth={1.5} aria-hidden /> {topHighlightCount ?? 1} · {t("topHighlight")}

@@ -12,7 +12,7 @@ import { ArticleSidebar } from "@/components/article/sidebar";
 import { ViewTracker } from "@/components/article/view-tracker";
 import { Comments } from "@/components/article/comments";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getComments, getPost, getSidebarPosts, getTopHighlight, getTranslations as getPostTranslations, isLiked } from "@/lib/queries";
+import { getCommentCount, getPost, getSidebarPosts, getTopHighlight, getTranslations as getPostTranslations, isLiked } from "@/lib/queries";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { getVisitorId } from "@/lib/visitor";
 import { applyHighlight } from "@/lib/highlight";
@@ -23,6 +23,7 @@ import { breadcrumbList, graph, newsArticle } from "@/lib/schema";
 import { localeUrl } from "@/lib/seo";
 import { formatDate, stripHtml } from "@/lib/utils";
 import { getSettings } from "@/lib/settings";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
 type Params = { locale: string; handle: string; slug: string };
 const username = (h: string) => decodeURIComponent(h).replace(/^@/, "");
@@ -65,11 +66,11 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const [visitorId, settings] = await Promise.all([getVisitorId(), getSettings()]);
   const sidebarCfg = settings.articleSidebar;
 
-  const [comments, sidebar, translations, top, liked] = await Promise.all([
-    getComments(post.id), sidebarCfg.enabled ? getSidebarPosts(post, locale, sidebarCfg) : Promise.resolve({ hot: [], recent: [], viewed: [] }), getPostTranslations(post.translationGroupId, post.id),
+  const [commentCount, sidebar, translations, top, liked] = await Promise.all([
+    getCommentCount(post.id), sidebarCfg.enabled ? getSidebarPosts(post, locale, sidebarCfg) : Promise.resolve({ hot: [], recent: [], viewed: [] }), getPostTranslations(post.translationGroupId, post.id),
     getTopHighlight(post.id), isLiked(visitorId, post.id),
   ]);
-  const { html: withIds } = withHeadingIds(post.content);
+  const { html: withIds } = withHeadingIds(sanitizeRichHtml(post.content));
   const html = applyHighlight(withIds, top?.text);
   const authorName = post.byline || author.name;
   const tags = post.tags.split(",").map((x) => x.trim()).filter(Boolean);
@@ -134,7 +135,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           </p>
         )}
         </header>
-        {post.coverCredit && <figcaption className="absolute bottom-2 left-3 z-[1] text-[12px] text-white/75 [&_a]:underline" dangerouslySetInnerHTML={{ __html: post.coverCredit }} />}
+        {post.coverCredit && <figcaption className="absolute bottom-2 left-3 z-[1] text-[12px] text-white/75 [&_a]:underline" dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(post.coverCredit) }} />}
       </figure>
 
 

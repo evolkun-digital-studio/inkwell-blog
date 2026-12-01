@@ -19,12 +19,23 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [q, setQ] = useState("");
-  const [results, setResults] = useState<Result[]>([]);
+  const [found, setFound] = useState<Result[]>([]);
   const [active, setActive] = useState(0);
-  const [loading, setLoading] = useState(false);
+  // the search term whose request has finished (results or error); anything else is still loading
+  const [settled, setSettled] = useState("");
+  const term = q.trim();
+  const results = term ? found : [];
+  const loading = !!term && settled !== term;
+
+  // closing resets the palette for next time
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) { setQ(""); setFound([]); setSettled(""); setActive(0); }
+  }
 
   useEffect(() => {
-    if (!open) { setQ(""); setResults([]); setActive(0); return; }
+    if (!open) return;
     const prevFocus = document.activeElement as HTMLElement | null;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -33,21 +44,19 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   }, [open]);
 
   useEffect(() => {
-    const term = q.trim();
-    if (!term) { setResults([]); setLoading(false); return; }
-    setLoading(true);
+    if (!term) return;
     const ctrl = new AbortController();
     const id = setTimeout(async () => {
       try {
         const r = await fetch(`/api/search?${new URLSearchParams({ q: term, locale })}`, { signal: ctrl.signal });
         const d: { results?: Result[] } = await r.json();
-        setResults(d.results ?? []);
+        setFound(d.results ?? []);
         setActive(0);
       } catch { /* aborted or offline */ }
-      if (!ctrl.signal.aborted) setLoading(false);
+      if (!ctrl.signal.aborted) setSettled(term);
     }, 120);
     return () => { clearTimeout(id); ctrl.abort(); };
-  }, [q, locale]);
+  }, [term, locale]);
 
   const items: Item[] = [...results.map((r) => ({ kind: "post" as const, r })), ...(q.trim() ? [{ kind: "all" as const }] : [])];
 

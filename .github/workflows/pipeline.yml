@@ -1,98 +1,200 @@
-name: CI / CD
+name: CI / Production CD
 
-# development  -> checks, then deploy to the development (review) server
-# production   -> checks, then deploy to the production server
-# pull requests and other branches -> checks only
 on:
   push:
-    branches: ["**"]
+    branches: [production]
   pull_request:
-    branches: [development, production]
   workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    inputs:
+      deploy:
+        description: Deploy the selected production-branch commit after checks and approval
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  checks:
-    name: Lint, typecheck, test, build
+  verify:
+    name: Verify and build Linux artifact
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    container: rockylinux:8
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     env:
-      # Placeholders so `next build` can start; no database is contacted at build time.
-      MONGODB_URI: mongodb://127.0.0.1:27017/ci
-      MONGODB_DB: ci
       NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_SITE_URL: https://playsphereworld.com
+      NEXT_PUBLIC_SITE_NAME: PlaySphereWorld
+      MONGODB_URI: mongodb://127.0.0.1:27099/playsphereworld-ci
+      MONGODB_DB: playsphereworld-ci
+      COMMENT_HASH_SECRET: ci-only-comment-secret-000000000000000000
+      STORAGE_MODE: filesystem
+      UPLOADS_DIR: /tmp/playsphereworld-ci-uploads
+      SEED_DEMO: "false"
+      ENABLE_HSTS: "false"
+      RELEASE_COMMIT: ${{ github.sha }}
     steps:
+      - name: Install runner prerequisites
+        run: dnf install -y file git tar gzip xz findutils openssl-libs
+
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24.23.0
           cache: npm
+
+      - name: Verify runtime
+        run: |
+          test "$(node --version)" = "v24.23.0"
+          test "$(npm --version)" = "11.21.3"
+          getconf GNU_LIBC_VERSION | grep -Fx "glibc 2.28"
+
       - run: npm ci
+
       - name: Lint
-        run: npm run lint
+        run: npm run lint -- --max-warnings=0
+
       - name: Typecheck
         run: npm run typecheck
-      - name: Unit tests
+
+      - name: Tests
         run: npm test
-      - name: Production build
-        run: npm run build
+
+      - name: Production dependency audit
+        run: npm audit --omit=dev
+
+      - name: Build standalone application
+        run: |
+          npm run build
+          npm run standalone:prepare
+
+      - name: Verify Linux x86_64 and Sharp
+        run: |
+          test "$(uname -m)" = "x86_64"
+          if find .next/standalone/node_modules -type f -path '*/@next/swc-*/*' -name '*.node' -print -quit | grep -q .; then
+            echo "Build-only native SWC binding found in the standalone artifact" >&2
+            exit 1
+          fi
+          node -e "require('sharp'); console.log(require('sharp').versions)"
+          sharp_node="$(find .next/standalone/node_modules -type f -name 'sharp-*.node' -print -quit)"
+          test -n "$sharp_node"
+          file "$sharp_node" | grep -E 'ELF 64-bit.*x86-64'
+          ldd "$sharp_node"
+
+      - name: Package and checksum release
+        run: |
+          mkdir -p .next/standalone/ops
+          cp deploy/activate-release.sh deploy/deploy-lib.sh deploy/publish-due.sh deploy/rollback-release.sh .next/standalone/ops/
+          printf '%s\n' "$GITHUB_SHA" > .next/standalone/RELEASE_SHA
+          if find .next/standalone -name '.env*' -print -quit | grep -q .; then
+            echo "Environment file found in release artifact" >&2
+            exit 1
+          fi
+          archive="playsphereworld-${GITHUB_SHA}-linux-x64.tar.gz"
+          tar -C .next/standalone -czf "$archive" .
+          sha256sum "$archive" > "$archive.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playsphereworld-${{ github.sha }}
+          path: |
+            playsphereworld-${{ github.sha }}-linux-x64.tar.gz
+            playsphereworld-${{ github.sha }}-linux-x64.tar.gz.sha256
+            deploy/remote-install.sh
+          if-no-files-found: error
+          retention-days: 7
+
+  isolated-smoke:
+    name: Isolated MongoDB authentication and migration smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.23.0
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run against disposable database
+        env:
+          ALLOW_ISOLATED_DB_TEST: "true"
+          TEST_MONGODB_URI: mongodb://127.0.0.1:27017
+          TEST_MONGODB_DB: playsphereworld_ci_${{ github.run_id }}_${{ github.run_attempt }}
+          SMOKE_ADMIN_PASSWORD: ci-only-password-000000000000
+        run: npm run test:isolated
 
   deploy:
-    name: Deploy to ${{ github.ref_name }}
-    needs: checks
-    if: github.event_name != 'pull_request' && (github.ref_name == 'production' || github.ref_name == 'development')
+    name: Approved production deployment
+    needs: [verify, isolated-smoke]
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/production') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/production' && inputs.deploy)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    # GitHub environment = branch name; each holds its own server secrets (and production can require approval).
+    timeout-minutes: 20
     environment:
-      name: ${{ github.ref_name }}
-      url: ${{ vars.SITE_URL }}
+      name: production
+      url: https://playsphereworld.com
     concurrency:
-      group: deploy-${{ github.ref_name }}
+      group: playsphereworld-production-deployment
       cancel-in-progress: false
     steps:
-      - name: Deploy over SSH
-        uses: appleboy/ssh-action@v1.2.0
-        env:
-          BRANCH: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
-          APP_DIR: ${{ vars.APP_DIR }}
-          PM2_NAME: ${{ vars.PM2_NAME }}
+      - uses: actions/download-artifact@v4
         with:
-          host: ${{ secrets.SSH_HOST }}
-          port: ${{ secrets.SSH_PORT || 22 }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: BRANCH,SHA,APP_DIR,PM2_NAME
-          command_timeout: 25m
-          script: |
-            set -euo pipefail
-            cd "$APP_DIR"
-            git fetch --prune origin "$BRANCH"
-            git checkout -B "$BRANCH" "$SHA"
-            npm ci
-            npm run build
-            if pm2 describe "$PM2_NAME" > /dev/null 2>&1; then
-              pm2 reload "$PM2_NAME" --update-env
-            else
-              pm2 start npm --name "$PM2_NAME" -- start
-            fi
-            pm2 save
-            echo "Deployed $BRANCH @ $SHA"
+          name: playsphereworld-${{ github.sha }}
 
-      - name: Health check
-        if: vars.SITE_URL != ''
+      - name: Configure verified SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
         run: |
-          for i in 1 2 3 4 5 6; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.SITE_URL }}") || true
-            echo "attempt $i: HTTP $code"
-            [ "$code" -ge 200 ] && [ "$code" -lt 400 ] && exit 0
-            sleep 10
-          done
-          echo "Site did not respond with 2xx/3xx after deploy" && exit 1
+          install -d -m 0700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 0600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+
+      - name: Transfer and activate candidate
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_PORT: ${{ vars.SSH_PORT }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          APP_DIR: ${{ vars.APP_DIR }}
+          SHA: ${{ github.sha }}
+        run: |
+          ssh_opts=(-i "$HOME/.ssh/id_ed25519" -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts")
+          ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" "install -d -m 0750 '$APP_DIR/incoming'"
+          scp -i "$HOME/.ssh/id_ed25519" -P "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "playsphereworld-${SHA}-linux-x64.tar.gz" \
+            "playsphereworld-${SHA}-linux-x64.tar.gz.sha256" \
+            deploy/remote-install.sh \
+            "$SSH_USER@$SSH_HOST:$APP_DIR/incoming/"
+          ssh "${ssh_opts[@]}" "$SSH_USER@$SSH_HOST" "bash '$APP_DIR/incoming/remote-install.sh' '$SHA'"
+
+      - name: Public HTTPS verification
+        if: vars.PUBLIC_HTTPS_CHECK == 'true'
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          test "$SITE_URL" = "https://playsphereworld.com"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 15 "$SITE_URL/api/health/live"
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 20 "$SITE_URL/api/health/ready"

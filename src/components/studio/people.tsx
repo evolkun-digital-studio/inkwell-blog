@@ -62,7 +62,7 @@ export function AddPerson() {
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <input required placeholder="Full name" className={input} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <input required pattern="\S{3,200}" title="3+ characters, no spaces" autoCapitalize="none" placeholder="Login ID or email" className={input} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-        <input required minLength={8} type="text" placeholder="Temporary password (8+ characters)" className={input} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+        <input required minLength={12} type="text" placeholder="Temporary password (12+ characters)" className={input} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
         <select className={input} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
           <option value="subadmin">Sub-admin — writes &amp; edits</option><option value="admin">Admin — everything</option>
         </select>

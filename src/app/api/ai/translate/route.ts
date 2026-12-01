@@ -3,6 +3,7 @@ import { z } from "zod";
 import { completeJSON, LANG_NAME } from "@/lib/ai/provider";
 import { writerSystem } from "@/lib/ai/prompts";
 import { bad, json, logAI, rateLimited } from "@/lib/api";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
 const Body = z.object({
   title: z.string().max(300), subtitle: z.string().max(500).optional(), content: z.string().max(150000),
@@ -11,7 +12,7 @@ const Body = z.object({
 
 export const POST = guard(async (req: Request) => {
   await requireStaff();
-  if (rateLimited(req)) return bad("Too many requests — wait a minute.", 429);
+  const limited = await rateLimited(req); if (limited) return limited;
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return bad("Invalid request");
   const b = parsed.data;
@@ -30,7 +31,7 @@ ${b.content}`,
       demoKind: "translate-article",
       demoArgs: { title: b.title, subtitle: b.subtitle ?? "", content: b.content, target: b.target },
     });
-    return json(out);
+    return json({ ...out, content: sanitizeRichHtml(out.content) });
   } catch {
     return bad("Translation failed. Try again.", 502);
   }

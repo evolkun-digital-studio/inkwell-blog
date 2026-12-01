@@ -10,7 +10,7 @@ const Body = z.object({
   currentPassword: z.string().min(1).max(200),
   name: z.string().trim().min(2).max(80).optional(),
   email: z.string().trim().regex(LOGIN_ID).optional(),
-  newPassword: z.string().min(8).max(200).optional(),
+  newPassword: z.string().min(12).max(200).optional(),
 });
 
 /** Any staff member: change their own name, login ID and/or password (current password required). */
@@ -18,7 +18,7 @@ export const PATCH = guard(async (req: Request) => {
   const me = await requireStaff();
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
-    return Response.json({ error: "Check the fields: login ID without spaces, new password of at least 8 characters." }, { status: 400 });
+    return Response.json({ error: "Check the fields: login ID without spaces, new password of at least 12 characters." }, { status: 400 });
   }
   const b = parsed.data;
   const db = await getDb();

@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getCategories, getCategorySidebarPosts, publishDuePosts } from "@/lib/queries";
+import { getCategories, getCategorySidebarPosts } from "@/lib/queries";
 import { getSettings } from "@/lib/settings";
 import { effectiveSidebar } from "@/lib/category-sidebar";
 import { listPosts } from "@/lib/queries";
@@ -24,10 +24,9 @@ export default async function CategoriesPage({ params }: { params: Promise<{ loc
   setRequestLocale(locale);
   const t = await getTranslations("listing");
   const tn = await getTranslations("nav");
-  await publishDuePosts();
   const [categories, settings] = await Promise.all([getCategories(locale), getSettings()]);
   const categoryStories = await Promise.all(categories.filter((c) => c.count > 0).map(async (c) => {
-    const [lead] = (await listPosts({ locale, categoryId: c.id, perPage: 1, skipPublishDue: true })).posts;
+    const [lead] = (await listPosts({ locale, categoryId: c.id, perPage: 1 })).posts;
     const cfg = effectiveSidebar(settings.categorySidebar, c.id);
     const sidebar = lead ? await getCategorySidebarPosts(c.id, [lead.id], locale, cfg) : [];
     return { category: c, lead, sidebar, heading: cfg.heading };

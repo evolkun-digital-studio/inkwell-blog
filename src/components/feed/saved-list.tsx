@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useHydrated } from "@/lib/use-client-value";
 import { removeSaved, useSavedIds } from "@/lib/saved";
 import { StoryCard, StorySkeleton, type CardPost } from "./story-card";
 
@@ -11,30 +12,30 @@ import { StoryCard, StorySkeleton, type CardPost } from "./story-card";
 export function SavedList() {
   const t = useTranslations("pages");
   const ids = useSavedIds();
-  const [posts, setPosts] = useState<CardPost[] | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const [fetched, setFetched] = useState<CardPost[] | null>(null);
+  const mounted = useHydrated();
   const key = ids.join(",");
+  // nothing saved → nothing to fetch
+  const posts = key ? fetched : [];
   // ids we have no story for yet (first load, or saved in another tab); un-saving only filters locally
   const missingKey = posts === null ? key : ids.filter((id) => !posts.some((p) => p.id === id)).join(",");
 
-  useEffect(() => setMounted(true), []);
-
   useEffect(() => {
     if (!mounted) return;
-    if (!key) { setPosts([]); return; }
+    if (!key) return;
     if (posts !== null && !missingKey) return;
     let live = true;
     fetch(`/api/posts?ids=${encodeURIComponent(key)}`)
       .then((r) => (r.ok ? r.json() : { posts: [] }))
       .then((d: { posts: CardPost[] }) => {
         if (!live) return;
-        setPosts(d.posts);
+        setFetched(d.posts);
         // forget ids of stories that were deleted or unpublished
         const found = new Set(d.posts.map((p) => p.id));
         const missing = key.split(",").filter((id) => !found.has(id));
         if (missing.length) removeSaved(missing);
       })
-      .catch(() => live && setPosts([]));
+      .catch(() => live && setFetched([]));
     return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch only when unknown ids appear
   }, [mounted, missingKey]);

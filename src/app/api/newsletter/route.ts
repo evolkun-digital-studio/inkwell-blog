@@ -1,6 +1,6 @@
 import { getDb, newId } from "@/db";
-import { clientIp, hit } from "@/lib/api";
 import { NEWSLETTER_LIMIT_PER_HOUR, NewsletterSchema } from "@/lib/newsletter";
+import { consumeDbRateLimit, rateLimitResponse, requestActor } from "@/lib/rate-limit";
 
 /**
  * POST /api/newsletter — public sign-up. zod-validated, honeypot, 5 sign-ups per IP per hour.
@@ -14,9 +14,9 @@ export async function POST(req: Request) {
   }
   const b = parsed.data;
   if (b.website) return Response.json({ ok: true }); // bot: pretend it worked, store nothing
-  if (hit(`newsletter:${clientIp(req)}`, NEWSLETTER_LIMIT_PER_HOUR, 3600_000)) return Response.json({ error: "rate" }, { status: 429 });
-
   const db = await getDb();
+  const rate = await consumeDbRateLimit(db, { namespace: "newsletter", actors: [requestActor(req)], limit: NEWSLETTER_LIMIT_PER_HOUR, windowMs: 3600_000 });
+  if (rate.limited) return rateLimitResponse(rate.retryAfter);
   const email = b.email.toLowerCase();
   await db.subscribers.updateOne(
     { email },

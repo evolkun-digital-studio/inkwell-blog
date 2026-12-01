@@ -16,8 +16,15 @@ export function FilterChips({ label, chips, skeleton, children }: { label: strin
   const [chosen, setChosen] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
 
+  // navigation finished → back to the server's active chip
+  const [wasPending, setWasPending] = useState(pending);
+  if (wasPending !== pending) {
+    setWasPending(pending);
+    if (!pending) { setSlow(false); setChosen(null); }
+  }
+
   useEffect(() => {
-    if (!pending) { setSlow(false); setChosen(null); return; }
+    if (!pending) return;
     const id = setTimeout(() => setSlow(true), 300);
     return () => clearTimeout(id);
   }, [pending]);

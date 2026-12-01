@@ -1,0 +1,12 @@
+.git
+.github
+.next*
+.data
+.env
+.env.*
+!.env.example
+node_modules
+npm-debug.log*
+coverage
+*.tar.gz
+*.tar.gz.sha256

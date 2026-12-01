@@ -2,24 +2,25 @@ import { getDb, newId } from "@/db";
 import { guard, requireStaff } from "@/lib/auth";
 import { saveImage } from "@/lib/storage";
 import { bad, json } from "@/lib/api";
-
-const OK: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+import { normalizeUploadedImage } from "@/lib/image-security";
+import { consumeDbRateLimit, rateLimitResponse, requestActor } from "@/lib/rate-limit";
 
 export const POST = guard(async (req: Request) => {
-  await requireStaff();
+  const user = await requireStaff();
+  const db = await getDb();
+  const rate = await consumeDbRateLimit(db, { namespace: "image-upload", actors: [requestActor(req), `account:${user.id}`], limit: 20, windowMs: 60_000 });
+  if (rate.limited) return rateLimitResponse(rate.retryAfter);
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return bad("No file");
-  if (!OK[file.type]) return bad("Use JPG, PNG, WEBP or GIF.");
-  if (file.size > 8 * 1024 * 1024) return bad("Max file size is 8 MB.");
   let url: string;
   try {
-    url = await saveImage(Buffer.from(await file.arrayBuffer()), OK[file.type], file.type);
+    const image = await normalizeUploadedImage(Buffer.from(await file.arrayBuffer()));
+    url = await saveImage(image.buffer, image.ext, image.mime);
   } catch (error) {
-    console.error("Image upload failed:", error);
-    return bad("Image upload failed. Check the R2 credentials, bucket name, and public URL in the server environment.", 502);
+    console.error("Image upload failed:", (error as Error).message);
+    return bad("Image upload failed or the file is not a safe supported image.", 422);
   }
-  const db = await getDb();
   await db.mediaAssets.insertOne({ _id: newId(), url, source: "upload", alt: file.name.replace(/\.[^.]+$/, ""), attribution: null, createdAt: new Date() });
   return json({ url });
 });
