@@ -17,6 +17,71 @@ export type FeedPost = {
 /** Content types listed on /blog (everything except newsroom items, which live on /news). */
 export const BLOG_TYPES = ["journal", "guide", "case-study"];
 export const NEWS_TYPES = ["newsroom"];
+const CANONICAL_LOCALE = "en";
+const contentLocale = (_locale: string) => CANONICAL_LOCALE;
+const requestedLocale = (locale: string) => locale === "ar" || locale === "pt" ? CANONICAL_LOCALE : locale;
+const LIVE = { status: "published", deletedAt: null } as const;
+
+/** Keep shared article data from English while replacing only translated fields. */
+function mergeLocalizedPost(canonical: PostDoc, translation?: PostDoc): PostDoc {
+  if (!translation || translation._id === canonical._id) return canonical;
+  return {
+    ...canonical,
+    ...translation,
+    _id: translation._id,
+    coverImage: canonical.coverImage,
+    coverAlt: canonical.coverAlt,
+    coverCredit: canonical.coverCredit,
+    categoryId: canonical.categoryId,
+    contentType: canonical.contentType,
+    authorId: canonical.authorId,
+    publicationId: canonical.publicationId,
+    publishedAt: canonical.publishedAt,
+    scheduledAt: canonical.scheduledAt,
+    isFeatured: canonical.isFeatured,
+    isStaffPick: canonical.isStaffPick,
+    translationGroupId: canonical.translationGroupId,
+  };
+}
+
+/** Localize a canonical English result without changing selection, order, or shared media. */
+async function localizePosts(db: DB, posts: PostDoc[], locale: string): Promise<PostDoc[]> {
+  const target = requestedLocale(locale);
+  if (target === CANONICAL_LOCALE || !posts.length) return posts;
+  const groups = [...new Set(posts.map((post) => post.translationGroupId).filter(Boolean) as string[])];
+  if (!groups.length) return posts;
+  const translations = await db.posts.find({ ...LIVE, locale: target, translationGroupId: { $in: groups } }, { projection: { content: 0 } }).toArray() as PostDoc[];
+  const byGroup = new Map(translations.map((post) => [post.translationGroupId, post]));
+  return posts.map((post) => {
+    const translation = byGroup.get(post.translationGroupId ?? "");
+    return translation ? mergeLocalizedPost(post, translation) : { ...post, locale: target };
+  });
+}
+
+async function matchingTranslationGroups(db: DB, locale: string, query: string): Promise<string[]> {
+  const target = requestedLocale(locale);
+  if (target === CANONICAL_LOCALE) return [];
+  const rx = { $regex: escapeRegex(query), $options: "i" };
+  const rows = await db.posts.find({ ...LIVE, locale: target, $or: [{ title: rx }, { subtitle: rx }, { tags: rx }, { byline: rx }] }, { projection: { translationGroupId: 1 } }).toArray();
+  return [...new Set(rows.map((row) => row.translationGroupId).filter(Boolean) as string[])];
+}
+
+/** Resolve global homepage selections to the matching post in the requested language. */
+async function localizedSelectionIds(db: DB, ids: string[], locale: string): Promise<string[]> {
+  if (!ids.length) return [];
+  const selected = await db.posts.find({ _id: { $in: ids } }, { projection: { _id: 1, translationGroupId: 1 } }).toArray();
+  const byId = new Map(selected.map((post) => [post._id, post]));
+  const groups = [...new Set(selected.map((post) => post.translationGroupId).filter(Boolean) as string[])];
+  if (!groups.length && locale === "en") return ids;
+  const localized = await db.posts.find({
+    ...LIVE,
+    locale,
+    $or: [{ _id: { $in: ids } }, ...(groups.length ? [{ translationGroupId: { $in: groups } }] : [])],
+  }, { projection: { _id: 1, translationGroupId: 1 } }).toArray();
+  const byGroup = new Map(localized.filter((post) => post.translationGroupId).map((post) => [post.translationGroupId, post._id]));
+  const localizedIds = new Map(localized.map((post) => [post._id, post._id]));
+  return ids.map((id) => localizedIds.get(id) ?? byGroup.get(byId.get(id)?.translationGroupId ?? "")).filter((id): id is string => !!id);
+}
 
 /** FeedPost after JSON serialisation (API responses / client components). */
 export type FeedPostJSON = Omit<FeedPost, "publishedAt"> & { publishedAt: string | null };
@@ -24,8 +89,6 @@ export type FeedPostJSON = Omit<FeedPost, "publishedAt"> & { publishedAt: string
 export const FEED_PAGE = 10;
 
 type PostDoc = Doc<Post>;
-const LIVE = { status: "published", deletedAt: null } as const;
-
 /** Adds author, publication, approved-comment counts and the visitor's like state to posts (app-side join). */
 async function hydrate(db: DB, posts: PostDoc[], visitorId?: string | null): Promise<FeedPost[]> {
   if (!posts.length) return [];
@@ -76,12 +139,13 @@ export async function getFeed(locale: string, tab: string, opts: FeedOpts = {}):
   const db = await getDb();
   await publishDuePosts();
   const limit = Math.min(opts.limit ?? FEED_PAGE, 50);
-  const and: Filter<PostDoc>[] = [{ ...LIVE, locale }];
+  const and: Filter<PostDoc>[] = [{ ...LIVE, locale: contentLocale(locale) }];
   if (tab === "featured") and.push({ isFeatured: true });
   if (opts.q) {
     const rx = { $regex: escapeRegex(opts.q), $options: "i" };
     const authors = await db.users.find({ name: rx }, { projection: { _id: 1 } }).toArray();
-    and.push({ $or: [{ title: rx }, { subtitle: rx }, { tags: rx }, { byline: rx }, ...(authors.length ? [{ authorId: { $in: authors.map((a) => a._id) } }] : [])] });
+    const groups = await matchingTranslationGroups(db, locale, opts.q);
+    and.push({ $or: [{ title: rx }, { subtitle: rx }, { tags: rx }, { byline: rx }, ...(authors.length ? [{ authorId: { $in: authors.map((a) => a._id) } }] : []), ...(groups.length ? [{ translationGroupId: { $in: groups } }] : [])] });
   }
   if (opts.cursor) {
     const [ms, id] = opts.cursor.split("_");
@@ -90,7 +154,7 @@ export async function getFeed(locale: string, tab: string, opts: FeedOpts = {}):
   }
   const rows = await db.posts.find({ $and: and }, { projection: listProjection }).sort({ publishedAt: -1, _id: -1 }).limit(limit + 1).toArray() as PostDoc[];
   const page = rows.slice(0, limit);
-  return { posts: await hydrate(db, page, opts.visitorId), nextCursor: rows.length > limit ? encodeCursor(page[page.length - 1]) : null };
+  return { posts: await hydrate(db, await localizePosts(db, page, locale), opts.visitorId), nextCursor: rows.length > limit ? encodeCursor(page[page.length - 1]) : null };
 }
 
 /** Published posts by id (any language), in the order given — used by the Saved page. */
@@ -105,17 +169,19 @@ export async function getPostsByIds(ids: string[], visitorId?: string | null) {
 
 export async function getStaffPicks(locale: string) {
   const db = await getDb();
-  return hydrate(db, await db.posts.find({ ...LIVE, locale, isStaffPick: true }, { projection: listProjection }).sort({ publishedAt: -1 }).limit(3).toArray() as PostDoc[]);
+  const posts = await db.posts.find({ ...LIVE, locale: contentLocale(locale), isStaffPick: true }, { projection: listProjection }).sort({ publishedAt: -1 }).limit(3).toArray() as PostDoc[];
+  return hydrate(db, await localizePosts(db, posts, locale));
 }
 
 export async function getTrending(locale: string) {
   const db = await getDb();
-  return hydrate(db, await db.posts.find({ ...LIVE, locale }, { projection: listProjection }).sort({ likes: -1 }).limit(4).toArray() as PostDoc[]);
+  const posts = await db.posts.find({ ...LIVE, locale: contentLocale(locale) }, { projection: listProjection }).sort({ likes: -1 }).limit(4).toArray() as PostDoc[];
+  return hydrate(db, await localizePosts(db, posts, locale));
 }
 
 export async function getTopics(locale: string) {
   const db = await getDb();
-  const rows = await db.posts.find({ ...LIVE, locale }, { projection: { tags: 1 } }).toArray();
+  const rows = await db.posts.find({ ...LIVE, locale: contentLocale(locale) }, { projection: { tags: 1 } }).toArray();
   const counts = new Map<string, number>();
   rows.forEach((r) => r.tags.split(",").map((t) => t.trim()).filter(Boolean).forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1)));
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t);
@@ -130,15 +196,28 @@ export async function getPost(username: string, slug: string, locale: string) {
   const db = await getDb();
   const author = await db.users.findOne({ username });
   if (!author) return null;
-  const post = await db.posts.findOne({ authorId: author._id, slug, locale, deletedAt: null });
+  const target = requestedLocale(locale);
+  const source = await db.posts.findOne({ authorId: author._id, slug, ...LIVE });
+  const translated = target === CANONICAL_LOCALE ? null : source?.translationGroupId
+    ? await db.posts.findOne({ authorId: author._id, translationGroupId: source.translationGroupId, locale: target, ...LIVE })
+    : null;
+  const post = translated ?? source;
   if (!post) return null;
+  const canonical = post.locale === CANONICAL_LOCALE ? post : post.translationGroupId
+    ? await db.posts.findOne({ authorId: author._id, translationGroupId: post.translationGroupId, locale: CANONICAL_LOCALE, ...LIVE })
+    : null;
+  const displayPost = target === CANONICAL_LOCALE
+    ? post as PostDoc
+    : canonical
+      ? mergeLocalizedPost(canonical as PostDoc, (translated ?? (post.locale !== CANONICAL_LOCALE ? post : undefined)) as PostDoc | undefined)
+      : { ...post, locale: target } as PostDoc;
   const [pub, cat] = await Promise.all([
-    post.publicationId ? db.publications.findOne({ _id: post.publicationId }) : null,
-    post.categoryId ? db.categories.findOne({ _id: post.categoryId }) : null,
+    displayPost.publicationId ? db.publications.findOne({ _id: displayPost.publicationId }) : null,
+    displayPost.categoryId ? db.categories.findOne({ _id: displayPost.categoryId }) : null,
   ]);
   return {
-    post: toApp(post) as Post, author: toApp(author) as User, pub: toApp(pub) as Publication | null,
-    category: cat ? { id: cat._id, slug: cat.slug, name: pick(cat.name, locale), icon: cat.icon } : null,
+    post: toApp(displayPost) as Post, author: toApp(author) as User, pub: toApp(pub) as Publication | null,
+    category: cat ? { id: cat._id, slug: cat.slug, name: pick(cat.name, requestedLocale(locale)), icon: cat.icon } : null,
   };
 }
 
@@ -158,12 +237,14 @@ export async function getComments(postId: string) {
 
 export async function getMoreFromAuthor(authorId: string, locale: string, excludeId: string, visitorId?: string | null) {
   const db = await getDb();
-  return hydrate(db, await db.posts.find({ ...LIVE, authorId, locale, _id: { $ne: excludeId } }, { projection: listProjection }).sort({ publishedAt: -1 }).limit(4).toArray() as PostDoc[], visitorId);
+  const posts = await db.posts.find({ ...LIVE, authorId, locale: contentLocale(locale), _id: { $ne: excludeId } }, { projection: listProjection }).sort({ publishedAt: -1 }).limit(4).toArray() as PostDoc[];
+  return hydrate(db, await localizePosts(db, posts, locale), visitorId);
 }
 
 export async function getAuthorPosts(authorId: string, locale: string, visitorId?: string | null) {
   const db = await getDb();
-  return hydrate(db, await db.posts.find({ ...LIVE, authorId, locale }, { projection: listProjection }).sort({ publishedAt: -1 }).toArray() as PostDoc[], visitorId);
+  const posts = await db.posts.find({ ...LIVE, authorId, locale: contentLocale(locale) }, { projection: listProjection }).sort({ publishedAt: -1 }).toArray() as PostDoc[];
+  return hydrate(db, await localizePosts(db, posts, locale), visitorId);
 }
 
 export async function isLiked(visitorId: string | null, postId: string) {
@@ -199,23 +280,24 @@ export async function getAllPublishedForSitemap() {
 
 export type ListOpts = {
   locale: string; contentTypes?: string[]; categoryId?: string | null; q?: string; page?: number; perPage?: number;
-  visitorId?: string | null; excludeIds?: string[];
+  visitorId?: string | null; excludeIds?: string[]; skipPublishDue?: boolean;
 };
 export type ListResult = { posts: FeedPost[]; total: number; page: number; pages: number; perPage: number };
 
 /** Offset-paginated list of published posts, newest first. */
 export async function listPosts(o: ListOpts): Promise<ListResult> {
   const db = await getDb();
-  await publishDuePosts();
+  if (!o.skipPublishDue) await publishDuePosts();
   const perPage = Math.min(Math.max(o.perPage ?? 12, 1), 50);
-  const and: Filter<PostDoc>[] = [{ ...LIVE, locale: o.locale }];
+  const and: Filter<PostDoc>[] = [{ ...LIVE, locale: contentLocale(o.locale) }];
   if (o.contentTypes?.length) and.push({ contentType: { $in: o.contentTypes } });
   if (o.categoryId) and.push({ categoryId: o.categoryId });
   if (o.excludeIds?.length) and.push({ _id: { $nin: o.excludeIds } });
   const q = o.q?.trim().slice(0, 100);
   if (q) {
     const rx = { $regex: escapeRegex(q), $options: "i" };
-    and.push({ $or: [{ title: rx }, { subtitle: rx }, { tags: rx }, { byline: rx }] });
+    const groups = await matchingTranslationGroups(db, o.locale, q);
+    and.push({ $or: [{ title: rx }, { subtitle: rx }, { tags: rx }, { byline: rx }, ...(groups.length ? [{ translationGroupId: { $in: groups } }] : [])] });
   }
   const filter = { $and: and };
   const total = await db.posts.countDocuments(filter);
@@ -223,29 +305,41 @@ export async function listPosts(o: ListOpts): Promise<ListResult> {
   const page = Math.min(Math.max(1, Math.floor(o.page ?? 1) || 1), pages);
   const rows = await db.posts.find(filter, { projection: listProjection }).sort({ publishedAt: -1, _id: -1 })
     .skip((page - 1) * perPage).limit(perPage).toArray() as PostDoc[];
-  return { posts: await hydrate(db, rows, o.visitorId), total, page, pages, perPage };
+  return { posts: await hydrate(db, await localizePosts(db, rows, o.locale), o.visitorId), total, page, pages, perPage };
 }
 
 /** Everything the home page needs, in one round of queries. */
-export async function getHomeData(locale: string, visitorId?: string | null) {
+export async function getHomeData(locale: string, visitorId?: string | null, showcaseIds: string[] = [], topBlogIds: string[] = [], moreStoryIds: string[] = []) {
   const db = await getDb();
+  const dataLocale = contentLocale(locale);
   await publishDuePosts();
-  const base = { ...LIVE, locale };
-  const [featuredDoc, news, blog, categories] = await Promise.all([
+  const [localizedShowcaseIds, localizedTopBlogIds, localizedMoreStoryIds] = await Promise.all([
+    localizedSelectionIds(db, showcaseIds, CANONICAL_LOCALE),
+    localizedSelectionIds(db, topBlogIds, CANONICAL_LOCALE),
+    localizedSelectionIds(db, moreStoryIds, CANONICAL_LOCALE),
+  ]);
+    const base = { ...LIVE, locale: dataLocale };
+    const [featuredDoc, news, blog, categories, showcase, topBlogDocs, moreStoryDocs] = await Promise.all([
     db.posts.findOne({ ...base, isFeatured: true, coverImage: { $ne: null } }, { projection: listProjection, sort: { publishedAt: -1 } })
       .then((d) => d ?? db.posts.findOne({ ...base, coverImage: { $ne: null } }, { projection: listProjection, sort: { publishedAt: -1 } })),
-    db.posts.find({ ...base, contentType: { $in: NEWS_TYPES } }, { projection: listProjection }).sort({ publishedAt: -1 }).limit(4).toArray(),
+    db.posts.find({ ...base, contentType: { $in: NEWS_TYPES } }, { projection: listProjection }).sort({ publishedAt: -1 }).limit(5).toArray(),
     db.posts.find({ ...base, contentType: { $in: BLOG_TYPES } }, { projection: listProjection }).sort({ publishedAt: -1 }).limit(6).toArray(),
     getCategories(locale),
+      localizedShowcaseIds.length ? db.posts.find({ ...base, _id: { $in: localizedShowcaseIds }, contentType: { $in: BLOG_TYPES } }, { projection: listProjection }).toArray() : Promise.resolve([]),
+      localizedTopBlogIds.length ? db.posts.find({ ...base, _id: { $in: localizedTopBlogIds }, contentType: { $in: BLOG_TYPES } }, { projection: listProjection }).toArray() : Promise.resolve([]),
+      localizedMoreStoryIds.length ? db.posts.find({ ...base, _id: { $in: localizedMoreStoryIds } }, { projection: listProjection }).toArray() : Promise.resolve([]),
   ]);
   // the news strip falls back to the latest stories of any kind, so the section is never empty on a young site
-  const newsDocs = news.length ? news : await db.posts.find(base, { projection: listProjection }).sort({ publishedAt: -1 }).limit(4).toArray();
-  const [hero, newsList, blogList] = await Promise.all([
-    featuredDoc ? hydrate(db, [featuredDoc as PostDoc], visitorId).then((x) => x[0] ?? null) : null,
-    hydrate(db, newsDocs as PostDoc[], visitorId),
-    hydrate(db, blog as PostDoc[], visitorId),
+  const newsDocs = news.length ? news : await db.posts.find(base, { projection: listProjection }).sort({ publishedAt: -1 }).limit(5).toArray();
+    const [hero, newsList, blogList, showcaseList, topBlogList, moreStoryList] = await Promise.all([
+    featuredDoc ? hydrate(db, await localizePosts(db, [featuredDoc as PostDoc], locale), visitorId).then((x) => x[0] ?? null) : null,
+    hydrate(db, await localizePosts(db, newsDocs as PostDoc[], locale), visitorId),
+    hydrate(db, await localizePosts(db, blog as PostDoc[], locale), visitorId),
+      hydrate(db, await localizePosts(db, showcase as PostDoc[], locale), visitorId),
+      hydrate(db, await localizePosts(db, topBlogDocs as PostDoc[], locale), visitorId),
+      hydrate(db, await localizePosts(db, moreStoryDocs as PostDoc[], locale), visitorId),
   ]);
-  return { hero, news: newsList, blog: blogList, categories };
+    return { hero, news: newsList, blog: blogList, showcase: showcaseList, topBlogs: topBlogList, moreStories: moreStoryList, categories };
 }
 
 /** Raw HTML of a few posts (for outlines / video detection on listing pages). */
@@ -273,35 +367,36 @@ const toView = (c: Doc<Category>, locale: string, count: number): CategoryView =
 /** All categories in admin order, with the number of published posts in this language. */
 export async function getCategories(locale: string): Promise<CategoryView[]> {
   const db = await getDb();
+  const dataLocale = contentLocale(locale);
   const [cats, counts] = await Promise.all([
     db.categories.find().sort({ order: 1, _id: 1 }).toArray(),
     db.posts.aggregate<{ _id: string; n: number }>([
-      { $match: { ...LIVE, locale, categoryId: { $ne: null } } }, { $group: { _id: "$categoryId", n: { $sum: 1 } } },
+      { $match: { ...LIVE, locale: dataLocale, categoryId: { $ne: null } } }, { $group: { _id: "$categoryId", n: { $sum: 1 } } },
     ]).toArray(),
   ]);
   const n = new Map(counts.map((c) => [c._id, c.n]));
-  return cats.map((c) => toView(c, locale, n.get(c._id) ?? 0));
+  return cats.map((c) => toView(c, requestedLocale(locale), n.get(c._id) ?? 0));
 }
 
 export async function getCategoryBySlug(slug: string, locale: string) {
   const db = await getDb();
   const c = await db.categories.findOne({ slug });
   if (!c) return null;
-  const count = await db.posts.countDocuments({ ...LIVE, locale, categoryId: c._id });
-  return { ...toView(c, locale, count), updatedAt: c.updatedAt };
+  const count = await db.posts.countDocuments({ ...LIVE, locale: contentLocale(locale), categoryId: c._id });
+  return { ...toView(c, requestedLocale(locale), count), updatedAt: c.updatedAt };
 }
 
 /** Same category first, then the newest stories, never the post itself. */
 export async function getRelatedPosts(post: Pick<Post, "id" | "categoryId" | "locale">, visitorId?: string | null, limit = 3) {
   const db = await getDb();
-  const base = { ...LIVE, locale: post.locale };
+  const base = { ...LIVE, locale: contentLocale(post.locale) };
   const same = post.categoryId
     ? await db.posts.find({ ...base, categoryId: post.categoryId, _id: { $ne: post.id } }, { projection: listProjection }).sort({ publishedAt: -1 }).limit(limit).toArray()
     : [];
   const rest = same.length < limit
     ? await db.posts.find({ ...base, _id: { $nin: [post.id, ...same.map((x) => x._id)] } }, { projection: listProjection }).sort({ publishedAt: -1 }).limit(limit - same.length).toArray()
     : [];
-  return hydrate(db, [...same, ...rest] as PostDoc[], visitorId);
+  return hydrate(db, await localizePosts(db, [...same, ...rest] as PostDoc[], post.locale), visitorId);
 }
 
 /* ------------------------------------------------------------------ */

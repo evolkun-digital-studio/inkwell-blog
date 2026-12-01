@@ -5,6 +5,7 @@ import Link from "next/link";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { ArrowLeft, ExternalLink, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { RichTextEditor } from "@/components/admin/form-controls";
 import { editorExtensions } from "@/components/editor/extensions";
 import { Toolbar, type InsertAction } from "@/components/editor/toolbar";
 import { ImagePicker, type PickerMode, type PickerTab } from "@/components/editor/image-picker";
@@ -147,8 +148,10 @@ export function PageEditor({ initial }: { initial: PageData }) {
 
           <Card className="editor p-4 sm:p-6">
             <p className="mb-3 text-[15px]">{p.id === "about" ? "Mission text" : p.id === "contact-info" ? "Text next to the form" : "Content"} <span className="text-ink-soft">· headings (H2/H3) build the table of contents automatically</span></p>
-            {editor && <div className="sticky top-[72px] z-10"><Toolbar editor={editor} onInsert={onInsert} /></div>}
-            <EditorContent editor={editor} className="mt-6 [&_.ProseMirror]:min-h-[320px]" />
+            <RichTextEditor>
+              {editor && <div className="sticky top-[72px] z-10"><Toolbar editor={editor} onInsert={onInsert} /></div>}
+              <EditorContent editor={editor} className="mt-5 [&_.ProseMirror]:min-h-[320px]" />
+            </RichTextEditor>
           </Card>
 
           {p.id === "about" && (

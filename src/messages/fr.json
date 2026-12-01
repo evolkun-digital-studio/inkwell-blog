@@ -235,8 +235,13 @@
   },
   "home": {
     "heroEyebrow": "Un peu de magie. Beaucoup de cœur.",
+    "featuredArticle": "Article à la une",
+    "featuredArticles": "Articles à la une",
+    "showFeaturedArticle": "Afficher l’article à la une {n}",
+    "heroTitle1": "Là où les bonnes idées",
+    "heroTitle2": "vous trouvent",
     "heroSubtitle": "Prenez le chemin des belles histoires.",
-    "heroBody": "Des lectures douces, des actualités curieuses et des guides réfléchis —\ngratuits pour tous, en anglais, néerlandais et français.",
+    "heroBody": "Des lectures douces, des actualités curieuses et des guides réfléchis —\ngratuits pour tous, en anglais, néerlandais, français, arabe et portugais.",
     "readLatest": "Lire les nouveautés",
     "browseCategories": "Parcourir les catégories",
     "featuredOn": "Histoire à la une",
@@ -262,7 +267,7 @@
     "contactCta": "Écrivez-nous",
     "emptyTitle": "Les premières histoires arrivent",
     "emptyText": "Revenez bientôt — les nouvelles histoires apparaissent ici dès leur publication.",
-    "metaDescription": "Histoires, actualités et guides gratuits en anglais, néerlandais et français — sans compte ni paywall.",
+    "metaDescription": "Histoires, actualités et guides gratuits en anglais, néerlandais, français, arabe et portugais — sans compte ni paywall.",
     "featuredEyebrow": "Récit à la une",
     "inThisStory": "Dans ce récit",
     "moreStories": "Plus de récits",
@@ -283,7 +288,14 @@
     "closeGallery": "Fermer",
     "previous": "Image précédente",
     "next": "Image suivante",
-    "heroEyebrowLanguages": "Histoires & actualités en EN · NL · FR"
+    "heroEyebrowLanguages": "Histoires & actualités en EN · NL · FR",
+    "sortStories": "Trier les histoires",
+    "newest": "Plus récentes",
+    "oldest": "Plus anciennes",
+    "searchStories": "Rechercher des histoires",
+    "dueToday": "Prévues aujourd’hui",
+    "noStoriesMatch": "Aucune histoire ne correspond à ces filtres.",
+    "loadMoreStories": "Charger plus d’histoires"
   },
   "listing": {
     "blogEyebrow": "Journal, guides & études de cas",
@@ -299,6 +311,7 @@
     "search": "Rechercher",
     "searchPh": "Rechercher dans le blog…",
     "allCategories": "Tout",
+    "allPosts": "Tous les articles de blog",
     "filterLabel": "Filtrer par catégorie",
     "results": "{n, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}} pour « {q} »",
     "clearSearch": "Effacer la recherche",
@@ -321,7 +334,8 @@
     "contentType_journal": "Journal",
     "contentType_guide": "Guide",
     "contentType_case-study": "Étude de cas",
-    "contentType_newsroom": "Actualité"
+    "contentType_newsroom": "Actualité",
+    "moreArticles": "Plus d’articles"
   },
   "about": {
     "eyebrow": "À propos",

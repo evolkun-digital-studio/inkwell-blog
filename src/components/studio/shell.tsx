@@ -67,7 +67,7 @@ export function StudioShell({ user, unread = 0, children }: { user: U; unread?: 
     <div className="flex h-full flex-col">
       <div className="flex h-[64px] items-center gap-2.5 px-6">
         <LogoMark size={28} className="text-green" />
-        <span className="text-[19px] leading-none tracking-[-0.03em]">{SITE_NAME.toLowerCase()}</span>
+        <span className="text-[19px] leading-none tracking-[-0.03em]">{SITE_NAME}</span>
         <span className="rounded-full bg-green-tint px-2 py-0.5 text-[11px] uppercase tracking-[0.18em] text-green">Admin</span>
         <button onClick={() => setMobile(false)} className="ml-auto text-ink-soft lg:hidden" aria-label="Close"><X size={20} /></button>
       </div>
@@ -110,15 +110,15 @@ export function StudioShell({ user, unread = 0, children }: { user: U; unread?: 
 
   return (
     <div className="min-h-screen">
-      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden w-[280px] border-r border-line bg-cream-2 lg:block", !open && "lg:hidden")}>{sidebar}</aside>
+      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden w-[280px] border-r border-line bg-[#fff] lg:block", !open && "lg:hidden")}>{sidebar}</aside>
       {mobile && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-black/30" onClick={() => setMobile(false)} />
-          <aside className="absolute inset-y-0 left-0 w-[280px] bg-cream-2 shadow-xl">{sidebar}</aside>
+          <aside className="absolute inset-y-0 left-0 w-[280px] bg-[#fff] shadow-xl">{sidebar}</aside>
         </div>
       )}
       <div className={cn(open && "lg:pl-[280px]")}>
-        <header className="sticky top-0 z-20 flex h-[64px] items-center gap-3 border-b border-line bg-cream/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-[64px] items-center gap-3 border-b border-line bg-[#fff] px-4 backdrop-blur sm:px-6">
           <button onClick={() => (window.matchMedia("(min-width:1024px)").matches ? setOpen((v) => !v) : setMobile(true))} aria-label="Toggle sidebar" className="rounded-md p-1.5 text-ink-soft hover:bg-black/5">
             <PanelLeft size={20} strokeWidth={1.5} />
           </button>
@@ -126,7 +126,7 @@ export function StudioShell({ user, unread = 0, children }: { user: U; unread?: 
           <form onSubmit={(e) => { e.preventDefault(); router.push(`/admin/articles?q=${encodeURIComponent(q)}`); }}
             className="ml-auto hidden h-10 w-[400px] max-w-[40vw] items-center gap-2 rounded-xl bg-black/[0.05] px-3 md:flex">
             <Search size={17} className="text-ink-soft" />
-            <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full bg-transparent text-[15px] outline-none placeholder:text-ink-soft" />
+            <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="admin-field-unstyled w-full bg-transparent text-[15px] outline-none placeholder:text-ink-soft" />
             <kbd className="rounded bg-black/[0.06] px-1.5 py-0.5 text-[11px] text-ink-soft">⌘K</kbd>
           </form>
           <Link href="/admin/articles/new" className="ml-auto flex items-center gap-2 rounded-full bg-green px-4 py-2 text-[15px] text-cream hover:bg-green-dark md:ml-0">

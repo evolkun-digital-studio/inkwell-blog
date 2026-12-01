@@ -235,8 +235,13 @@
   },
   "home": {
     "heroEyebrow": "Een beetje magie. Veel hart.",
+    "featuredArticle": "Uitgelicht artikel",
+    "featuredArticles": "Uitgelichte artikelen",
+    "showFeaturedArticle": "Uitgelicht artikel {n} tonen",
+    "heroTitle1": "Waar goede ideeën",
+    "heroTitle2": "jou vinden",
     "heroSubtitle": "Neem de mooie route langs goede verhalen.",
-    "heroBody": "Rustige verhalen, nieuwsgierig nieuws en doordachte gidsen —\ngratis voor iedereen, in het Engels, Nederlands en Frans.",
+    "heroBody": "Rustige verhalen, nieuwsgierig nieuws en doordachte gidsen —\ngratis voor iedereen, in het Engels, Nederlands, Frans, Arabisch en Portugees.",
     "readLatest": "Lees het nieuwste",
     "browseCategories": "Bekijk categorieën",
     "featuredOn": "Uitgelicht verhaal",
@@ -262,7 +267,7 @@
     "contactCta": "Schrijf ons",
     "emptyTitle": "De eerste verhalen zijn onderweg",
     "emptyText": "Kom snel terug — nieuwe verhalen verschijnen hier zodra ze gepubliceerd zijn.",
-    "metaDescription": "Gratis verhalen, nieuws en gidsen in het Engels, Nederlands en Frans — zonder account of betaalmuur.",
+    "metaDescription": "Gratis verhalen, nieuws en gidsen in het Engels, Nederlands, Frans, Arabisch en Portugees — zonder account of betaalmuur.",
     "featuredEyebrow": "Uitgelicht verhaal",
     "inThisStory": "In dit verhaal",
     "moreStories": "Meer verhalen",
@@ -283,7 +288,14 @@
     "closeGallery": "Sluiten",
     "previous": "Vorige afbeelding",
     "next": "Volgende afbeelding",
-    "heroEyebrowLanguages": "Verhalen & nieuws in EN · NL · FR"
+    "heroEyebrowLanguages": "Verhalen & nieuws in EN · NL · FR",
+    "sortStories": "Verhalen sorteren",
+    "newest": "Nieuwste",
+    "oldest": "Oudste",
+    "searchStories": "Verhalen zoeken",
+    "dueToday": "Vandaag gepland",
+    "noStoriesMatch": "Geen verhalen passen bij deze filters.",
+    "loadMoreStories": "Meer verhalen laden"
   },
   "listing": {
     "blogEyebrow": "Journal, gidsen & cases",
@@ -299,6 +311,7 @@
     "search": "Zoeken",
     "searchPh": "Zoek in de blog…",
     "allCategories": "Alles",
+    "allPosts": "Alle blogposts",
     "filterLabel": "Filter op categorie",
     "results": "{n, plural, =0 {Geen resultaten} one {# resultaat} other {# resultaten}} voor “{q}”",
     "clearSearch": "Zoekopdracht wissen",
@@ -321,7 +334,8 @@
     "contentType_journal": "Journal",
     "contentType_guide": "Gids",
     "contentType_case-study": "Case",
-    "contentType_newsroom": "Nieuws"
+    "contentType_newsroom": "Nieuws",
+    "moreArticles": "Meer artikelen"
   },
   "about": {
     "eyebrow": "Over ons",

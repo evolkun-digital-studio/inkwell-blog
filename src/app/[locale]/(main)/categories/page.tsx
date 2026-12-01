@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { Breadcrumbs, PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getCategories } from "@/lib/queries";
+import { getCategories, publishDuePosts } from "@/lib/queries";
 import { listPosts } from "@/lib/queries";
 import { ArticleRows, FeaturedStage } from "@/components/posts/editorial";
 import { SITE } from "@/lib/config";
@@ -22,8 +22,9 @@ export default async function CategoriesPage({ params }: { params: Promise<{ loc
   setRequestLocale(locale);
   const t = await getTranslations("listing");
   const tn = await getTranslations("nav");
+  await publishDuePosts();
   const categories = await getCategories(locale);
-  const categoryStories = await Promise.all(categories.filter((c) => c.count > 0).map(async (c) => ({ category: c, posts: (await listPosts({ locale, categoryId: c.id, perPage: 4 })).posts })));
+  const categoryStories = await Promise.all(categories.filter((c) => c.count > 0).map(async (c) => ({ category: c, posts: (await listPosts({ locale, categoryId: c.id, perPage: 4, skipPublishDue: true })).posts })));
   const url = localeUrl(locale, "/categories");
 
   return (

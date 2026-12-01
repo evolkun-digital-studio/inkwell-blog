@@ -7,9 +7,9 @@ import { bad, json, logAI, rateLimited } from "@/lib/api";
 const Body = z.object({
   action: z.enum(["rewrite", "expand", "shorten", "grammar", "tone", "translate", "seo"]),
   text: z.string().min(1).max(8000),
-  language: z.enum(["en", "nl", "fr"]),
+  language: z.enum(["en", "nl", "fr", "ar", "pt"]),
   tone: z.string().max(40).optional(),
-  target: z.enum(["en", "nl", "fr"]).optional(),
+  target: z.enum(["en", "nl", "fr", "ar", "pt"]).optional(),
   keyword: z.string().max(100).optional(),
 });
 

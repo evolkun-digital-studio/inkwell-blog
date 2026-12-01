@@ -12,7 +12,7 @@ const LOCALE_ROUTES = new Set(["search", "saved", "news", "blog", "category", "c
 
 /** True for /en/admin, /nl/studio, /fr/login … (removed pages and unknown sections → real 404, not a soft one). */
 function unknownLocalePath(pathname: string) {
-  const m = /^\/(?:en|nl|fr)\/([^/]+)/.exec(pathname);
+  const m = /^\/(?:en|nl|fr|ar|pt)\/([^/]+)/.exec(pathname);
   if (!m) return false;
   const seg = m[1];
   return !LOCALE_ROUTES.has(seg) && !seg.startsWith("@") && !seg.toLowerCase().startsWith("%40");

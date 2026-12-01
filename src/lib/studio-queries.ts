@@ -55,6 +55,12 @@ export async function studioCounts() {
   return c;
 }
 
+export async function publishedShowcasePosts() {
+  const db = await getDb();
+  return db.posts.find({ status: "published", deletedAt: null, contentType: { $in: ["journal", "guide", "case-study"] }, coverImage: { $ne: null } },
+    { projection: { title: 1, slug: 1, locale: 1, coverImage: 1 } }).sort({ publishedAt: -1, _id: -1 }).limit(50).toArray();
+}
+
 export async function studioOverview() {
   const db = await getDb();
   const [recent, queue, acts, pendingComments, likesViews] = await Promise.all([

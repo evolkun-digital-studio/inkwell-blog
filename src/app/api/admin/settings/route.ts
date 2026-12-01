@@ -4,6 +4,9 @@ import { saveSettings } from "@/lib/settings";
 
 const Body = z.object({
   plagiarismMin: z.number().int().min(0).max(100), siteTagline: z.string().max(120),
+  homepageShowcase: z.object({ postIds: z.array(z.string()).max(5), autoplay: z.boolean(), interval: z.number().int().min(3000).max(60000) }),
+  topBlogs: z.object({ postIds: z.array(z.string()).max(3), enabled: z.boolean(), heading: z.string().max(80) }),
+  moreStories: z.object({ postIds: z.array(z.string()).max(50), enabled: z.boolean(), heading: z.string().max(80), initialVisible: z.number().int().min(1).max(20), showSearch: z.boolean(), showSort: z.boolean(), showDueToday: z.boolean(), dueDates: z.record(z.string(), z.string()).default({}), descriptions: z.record(z.string(), z.string().max(300)).default({}) }),
 }).partial();
 
 export const PUT = guard(async (req: Request) => {

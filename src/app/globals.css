@@ -98,10 +98,24 @@ body {
   @apply bg-white font-sans font-normal text-ink;
 }
 
+/* The admin workspace uses a white canvas while the public site keeps its cream page background. */
+body.admin {
+  --c-white: 255 255 255;
+  --c-paper: 255 255 255;
+  background-color: #ffffff;
+}
+
 /* ---------- Typography rules: two weights, no italics ---------- */
 html {
   font-feature-settings: "cv11", "ss03";
 } /* Inter: single-storey a, rounder forms */
+/* Arabic text keeps its natural reading direction without changing the shared LTR layout. */
+html[lang="ar"] :where(h1, h2, h3, h4, h5, h6, p, li, label, button, input, textarea, select, figcaption, .article-body) {
+  unicode-bidi: plaintext;
+}
+html[lang="ar"] :where(input, textarea, select) {
+  direction: rtl;
+}
 h1,
 h2 {
   font-family: var(--font-display);
@@ -640,4 +654,117 @@ select:focus-visible {
 .admin {
   --c-white: 252 248 240;
   background: rgb(var(--c-cream));
+}
+
+/* ---------- Admin form controls ----------
+   Keep every writable surface identifiable before focus.  The selector intentionally
+   excludes non-text controls so checkboxes, file pickers, and range inputs retain
+   their native affordances.  Individual compound controls can opt out with
+   .admin-field-unstyled when their parent already supplies the visible boundary. */
+.admin :where(
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+    textarea,
+    select
+  ):not(.admin-field-unstyled) {
+  background: #ffffff;
+  border: 1px solid #e2e5df;
+  border-radius: 8px;
+  color: #29382a;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.admin :where(
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+    textarea,
+    select
+  ):not(.admin-field-unstyled):hover {
+  border-color: #b7c4b2;
+}
+
+.admin :where(
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+    textarea,
+    select
+  ):not(.admin-field-unstyled):focus {
+  border-color: #607b56;
+  box-shadow: 0 0 0 3px rgb(96 123 86 / 0.14);
+  outline: none;
+}
+
+.admin :where(
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+    textarea,
+    select
+  ):not(.admin-field-unstyled):focus-visible {
+  outline: none;
+}
+
+.admin :where(input, textarea, select)::placeholder {
+  color: #929a90;
+  opacity: 1;
+}
+
+.admin .admin-field-unstyled {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+}
+
+.admin .admin-field--title,
+.admin .admin-field--summary {
+  display: block;
+  width: 100%;
+  background: #ffffff;
+}
+
+.admin .admin-field--title {
+  padding: 16px 18px;
+  border-radius: 10px;
+}
+
+.admin .admin-field--summary {
+  padding: 12px 16px;
+}
+
+/* The toolbar and ProseMirror surface share one light container. */
+.admin .studio-writing-area {
+  overflow: visible;
+  border: 1px solid #e2e5df;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 20px 20px 24px;
+}
+
+.admin .studio-writing-area .editor-toolbar {
+  margin: -20px -20px 0;
+  border: 0;
+  border-bottom: 1px solid #e2e5df;
+  border-radius: 11px 11px 0 0;
+  box-shadow: none;
+}
+
+.admin .studio-writing-area .ProseMirror {
+  min-height: 450px;
+  padding: 4px 2px 20px;
+}
+
+.admin .studio-writing-area .ProseMirror:focus {
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .admin .studio-writing-area {
+    padding: 16px 16px 20px;
+  }
+
+  .admin .studio-writing-area .editor-toolbar {
+    margin: -16px -16px 0;
+  }
+
+  .admin .studio-writing-area .ProseMirror {
+    min-height: 360px;
+  }
 }

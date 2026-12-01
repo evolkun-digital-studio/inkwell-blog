@@ -16,7 +16,7 @@ const Body = z.object({
   coverImage: z.string().max(2000).optional().nullable(),
   coverAlt: z.string().max(300).optional().nullable(),
   coverCredit: z.string().max(800).optional().nullable(),
-  locale: z.enum(["en", "nl", "fr"]),
+  locale: z.enum(["en", "nl", "fr", "ar", "pt"]),
   translationGroupId: z.string().max(100).optional().nullable(),
   contentType: z.string().max(40).default("journal"),
   categoryId: z.string().max(100).optional().nullable(),

@@ -5,7 +5,7 @@ import { writerSystem } from "@/lib/ai/prompts";
 import { bad, json, logAI, rateLimited } from "@/lib/api";
 import { stripHtml } from "@/lib/utils";
 
-const Body = z.object({ title: z.string().max(300), content: z.string().max(100000), language: z.enum(["en", "nl", "fr"]), keyword: z.string().optional() });
+const Body = z.object({ title: z.string().max(300), content: z.string().max(100000), language: z.enum(["en", "nl", "fr", "ar", "pt"]), keyword: z.string().optional() });
 
 type Meta = { titles: string[]; subtitle: string; metaDescription: string; slug: string; tags: string[]; faq: { q: string; a: string }[] };
 

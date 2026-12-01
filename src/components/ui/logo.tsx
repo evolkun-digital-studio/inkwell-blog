@@ -12,7 +12,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn("inline-flex min-h-11 items-center rounded-full text-[20px] leading-none tracking-[-0.03em] text-ink [font-weight:500]", className)}
       aria-label={t("homeLabel", { site: SITE_NAME })}>
-      {SITE_NAME.toLowerCase()}
+      {SITE_NAME}
     </Link>
   );
 }

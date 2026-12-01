@@ -24,10 +24,9 @@ export function LanguageSwitcher({ variant = "menu" }: { variant?: "menu" | "lis
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
 
-  // Article slugs differ per language, so article pages switch to the home page (translations are linked on the page).
   const go = (l: Locale) => {
-    const target = /^\/@[^/]+\/.+/.test(pathname) ? "/" : pathname;
-    router.replace(target, { locale: l });
+    const query = typeof window !== "undefined" ? window.location.search : "";
+    router.replace(`${pathname}${query}`, { locale: l, scroll: false });
     setOpen(false);
   };
 

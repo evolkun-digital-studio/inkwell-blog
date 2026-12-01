@@ -145,7 +145,7 @@ function CategoryForm({ initial, onClose, onSaved }: { initial: Form; onClose: (
           <label className="block"><span className="mb-1.5 block text-[15px]">Link</span>
             <span className="flex items-center rounded-xl border border-line bg-white pl-3.5 text-[15px] focus-within:border-green">
               <span className="text-ink-soft">/category/</span>
-              <input value={f.slug} onChange={(e) => set({ slug: slugify(e.target.value).slice(0, 60) })} className="min-w-0 flex-1 bg-transparent py-2.5 pr-3 outline-none" />
+              <input value={f.slug} onChange={(e) => set({ slug: slugify(e.target.value).slice(0, 60) })} className="admin-field-unstyled min-w-0 flex-1 bg-transparent py-2.5 pr-3 outline-none" />
             </span>
             <span className="mt-1 block text-[13px] text-ink-soft">The same link is used in every language.</span></label>
 

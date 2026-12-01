@@ -235,8 +235,13 @@
   },
   "home": {
     "heroEyebrow": "A little magic. A lot of heart.",
-    "heroSubtitle": "Take the scenic route through good stories.",
-    "heroBody": "Gentle reads, curious news and thoughtful guides —\nfree for everyone, in English, Dutch and French.",
+    "featuredArticle": "Featured article",
+    "featuredArticles": "Featured articles",
+    "showFeaturedArticle": "Show featured article {n}",
+    "heroTitle1": "Where good ideas",
+    "heroTitle2": "find you",
+      "heroSubtitle": "Stories worth your time.",
+    "heroBody": "Gentle reads, curious news and thoughtful guides —\nfree for everyone, in English, Dutch, French, Arabic and Portuguese.",
     "readLatest": "Read the latest",
     "browseCategories": "Browse categories",
     "featuredOn": "Featured story",
@@ -262,7 +267,7 @@
     "contactCta": "Write to us",
     "emptyTitle": "The first stories are on their way",
     "emptyText": "Check back soon — new stories show up here as soon as they're published.",
-    "metaDescription": "Free stories, news and guides in English, Dutch and French — no account, no paywall.",
+    "metaDescription": "Free stories, news and guides in English, Dutch, French, Arabic and Portuguese — no account, no paywall.",
     "featuredEyebrow": "Featured story",
     "inThisStory": "In this story",
     "moreStories": "More stories",
@@ -283,7 +288,14 @@
     "closeGallery": "Close",
     "previous": "Previous picture",
     "next": "Next picture",
-    "heroEyebrowLanguages": "Stories & news in EN · NL · FR"
+    "heroEyebrowLanguages": "Stories & news",
+    "sortStories": "Sort stories",
+    "newest": "Newest",
+    "oldest": "Oldest",
+    "searchStories": "Search stories",
+    "dueToday": "Due today",
+    "noStoriesMatch": "No stories match those filters.",
+    "loadMoreStories": "Load more stories"
   },
   "listing": {
     "blogEyebrow": "Journal, guides & case studies",
@@ -299,6 +311,7 @@
     "search": "Search",
     "searchPh": "Search the blog…",
     "allCategories": "All",
+    "allPosts": "All blog posts",
     "filterLabel": "Filter by category",
     "results": "{n, plural, =0 {No results} one {# result} other {# results}} for “{q}”",
     "clearSearch": "Clear search",
@@ -321,7 +334,8 @@
     "contentType_journal": "Journal",
     "contentType_guide": "Guide",
     "contentType_case-study": "Case study",
-    "contentType_newsroom": "News"
+    "contentType_newsroom": "News",
+    "moreArticles": "More articles"
   },
   "about": {
     "eyebrow": "About us",

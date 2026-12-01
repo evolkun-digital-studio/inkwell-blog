@@ -91,4 +91,4 @@ export function textStreamResponse(gen: AsyncGenerator<string>) {
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache", "X-AI-Provider": activeProvider() } });
 }
 
-export const LANG_NAME: Record<string, string> = { en: "English", nl: "Dutch (Nederlands)", fr: "French (Français)" };
+export const LANG_NAME: Record<string, string> = { en: "English", nl: "Dutch (Nederlands)", fr: "French (Français)", ar: "Arabic (العربية)", pt: "Portuguese (Português)" };

@@ -2,10 +2,11 @@ import { redirect } from "next/navigation";
 import { SettingsForm } from "@/components/studio/settings-form";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
+import { publishedShowcasePosts } from "@/lib/studio-queries";
 
 export default async function SettingsPage() {
   if (!isAdmin(await getCurrentUser())) redirect("/admin");
-  const s = await getSettings();
+  const [s, showcasePosts] = await Promise.all([getSettings(), publishedShowcasePosts()]);
   const e = process.env;
   const integrations = [
     { label: "OpenAI", ok: !!e.OPENAI_API_KEY, hint: "OPENAI_API_KEY — plagiarism web check, AI images, and AI writing if no Anthropic key" },
@@ -18,7 +19,7 @@ export default async function SettingsPage() {
     <div>
       <h2 className="text-[34px] tracking-tight">Settings</h2>
       <p className="mt-1 text-[17px] text-ink-soft">Publishing rules and integrations.</p>
-      <SettingsForm initial={s} integrations={integrations} />
+      <SettingsForm initial={s} integrations={integrations} showcasePosts={showcasePosts.map((p) => ({ id: p._id, title: p.title, locale: p.locale, coverImage: p.coverImage }))} />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   AlertTriangle, ArrowLeft, Copy, ExternalLink, Eye, ImagePlus, ImageOff, Link2, Loader2, MoreHorizontal, PanelRight, Redo2, Rocket, Trash2, Undo2, X,
 } from "lucide-react";
 import { cn, slugify, wordCount } from "@/lib/utils";
+import { RichTextEditor } from "@/components/admin/form-controls";
 import { seoScore } from "@/lib/seo-score";
 import { PlagiarismHighlight, findRanges, plagKey } from "./plag-decorations";
 import { ImagePicker, type PickerMode, type PickerTab } from "./image-picker";
@@ -284,7 +285,7 @@ export function StudioEditor({ initial, publications, categories: initialCategor
   return (
     <div className="min-h-screen bg-paper">
       {/* ---------- top bar ---------- */}
-      <header className="sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-black/[0.06] bg-cream/95 px-3 backdrop-blur sm:px-5">
+      <header className="sticky top-0 z-30 flex h-[68px] items-center gap-3 border-b border-black/[0.06] bg-[#ffffff] px-3 backdrop-blur sm:px-5">
         <Link href="/admin/articles" className="rounded-lg p-2 text-ink-soft hover:bg-black/5" aria-label="Back to articles"><ArrowLeft size={20} /></Link>
         <div className="min-w-0">
           <p className="truncate text-[16px]">{draft.title || "Untitled article"}</p>
@@ -382,34 +383,36 @@ export function StudioEditor({ initial, publications, categories: initialCategor
             <textarea ref={titleRef} value={draft.title} rows={1} placeholder="Title" aria-label="Title" aria-invalid={titleMissing}
               onChange={(e) => update({ title: e.target.value.replace(/\n/g, "") })} onBlur={() => setTouched(true)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); summaryRef.current?.focus(); } }}
-              className={cn("title-input mt-10 w-full resize-none overflow-hidden bg-transparent text-[40px] leading-[1.15] tracking-[-0.02em] outline-none sm:text-[48px]",
+              className={cn("title-input admin-field--title mt-10 w-full resize-none overflow-hidden text-[40px] leading-[1.15] tracking-[-0.02em] outline-none sm:text-[48px]",
                 titleMissing && "border-l-2 border-red-500 pl-3")} />
             {titleMissing && <p className="mt-1 text-[15px] text-red-600">A title is required.</p>}
             <div className="mt-3 flex items-center text-[16px] text-ink-soft">
               <span className="shrink-0">{siteHost}/{draft.locale}/@{draft.authorUsername}/</span>
               <input value={draft.slug} placeholder="your-article-link" aria-label="Article link"
                 onChange={(e) => { setSlugTouched(true); update({ slug: slugify(e.target.value).slice(0, 100) || "" }); }}
-                className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-soft" />
+                className="admin-field-unstyled min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-soft" />
             </div>
             <textarea ref={summaryRef} value={draft.subtitle} rows={1} placeholder="Add a short summary…" aria-label="Summary" maxLength={300}
               onChange={(e) => update({ subtitle: e.target.value.replace(/\n/g, " ") })}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); editor?.commands.focus("start"); } }}
-              className="title-input mt-8 w-full resize-none overflow-hidden bg-transparent text-[22px] leading-snug text-ink-soft outline-none" />
+              className="title-input admin-field--summary mt-8 w-full resize-none overflow-hidden text-[22px] leading-snug text-ink-soft outline-none" />
 
-            {/* toolbar */}
-            {editor && (
-              <div className="sticky top-[76px] z-20 mt-8">
-                <Toolbar editor={editor} onInsert={onInsert} />
-              </div>
-            )}
-            <EditorContent editor={editor} className="mt-10" />
+            {/* toolbar + writing area */}
+            <RichTextEditor className="mt-8">
+              {editor && (
+                <div className="sticky top-[76px] z-20">
+                  <Toolbar editor={editor} onInsert={onInsert} />
+                </div>
+              )}
+              <EditorContent editor={editor} className="mt-5" />
+            </RichTextEditor>
             {editor && <SlashMenu editor={editor} onInsert={onInsert} />}
           </div>
         </div>
 
         {/* ---------- right sidebar ---------- */}
         {sideOpen && editor && (
-          <aside className="fixed inset-0 top-[68px] z-30 w-full border-l border-black/[0.06] bg-[#FBF6EC] lg:sticky lg:top-[68px] lg:z-10 lg:h-[calc(100vh-68px)] lg:w-[420px] lg:shrink-0">
+          <aside className="fixed inset-0 top-[68px] z-30 w-full border-l border-black/[0.06] bg-[#ffffff] lg:sticky lg:top-[68px] lg:z-10 lg:h-[calc(100vh-68px)] lg:w-[420px] lg:shrink-0">
             <button onClick={() => setSideOpen(false)} className="absolute right-3 top-3 z-10 rounded-full bg-white p-1.5 shadow lg:hidden" aria-label="Close panel"><X size={18} /></button>
             <Sidebar tab={tab} setTab={setTab} editor={editor} draft={draft} update={update} save={async () => { await queue(() => send("autosave")); }}
               publications={publications} isAdmin={isAdmin} onAction={docAction} busy={busy} plag={plag} runCheck={runCheck} fixPlagiarism={fixPlagiarism}

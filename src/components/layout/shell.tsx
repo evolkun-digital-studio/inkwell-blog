@@ -62,10 +62,20 @@ function Navbar({ mobileOpen, onToggle, onSearch, pathname }: { mobileOpen: bool
 
   // a 1px line appears once the page has scrolled (the bar never shrinks or hides)
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 4);
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        setScrolled((value) => {
+          const next = window.scrollY > 4;
+          return value === next ? value : next;
+        });
+      });
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); if (frame) window.cancelAnimationFrame(frame); };
   }, []);
 
   return (

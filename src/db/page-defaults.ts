@@ -7,7 +7,7 @@ import type { Lang, PageKey, SitePage } from "./schema";
 type Seed = Omit<SitePage, "id" | "updatedAt" | "updatedBy">;
 const L = (en: string, nl: string, fr: string) => ({ en, nl, fr });
 const none = L("", "", "");
-const site = () => process.env.NEXT_PUBLIC_SITE_NAME || "Inkwell";
+const site = () => process.env.NEXT_PUBLIC_SITE_NAME || "PlaySphereWorld";
 const noValues: Record<Lang, { title: string; text: string }[]> = { en: [], nl: [], fr: [] };
 const contact = { email: null, phone: null, address: null, mapEmbedUrl: null };
 

@@ -55,21 +55,21 @@ export function ArticlesTable({ rows, counts, tab, q, type, sort, admin }: {
     return { label: "Last edited", d: r.updatedAt };
   };
 
-  const select = "h-12 rounded-xl border border-black/[0.08] bg-white px-4 text-[15px] outline-none";
+  const select = "h-12 rounded-xl border border-black/[0.08] bg-[#ffffff] px-4 text-[15px] outline-none";
   return (
     <div className="mt-8">
-      <div className="inline-flex flex-wrap rounded-xl bg-black/[0.05] p-1 text-[15px]">
+      <div className="inline-flex flex-wrap rounded-xl bg-[#ffffff] p-1 text-[15px]">
         {TABS.map(([k, label]) => (
-          <button key={k} onClick={() => nav({ tab: k })} className={cn("rounded-lg px-4 py-1.5", tab === k ? "bg-white shadow-sm" : "text-ink-soft hover:text-ink")}>
+          <button key={k} onClick={() => nav({ tab: k })} className={cn("rounded-lg px-4 py-1.5", tab === k ? "bg-[#ffffff] shadow-sm" : "text-ink-soft hover:text-ink")}>
             {label} {counts[k] ? <span className="ml-0.5 text-xs text-ink-faint">{counts[k]}</span> : null}
           </button>
         ))}
       </div>
 
       <div className="mt-5 flex flex-wrap gap-3">
-        <form onSubmit={(e) => { e.preventDefault(); nav({ q: query }); }} className="flex h-12 w-full max-w-[330px] items-center gap-2 rounded-xl border border-black/[0.08] bg-white px-4">
+        <form onSubmit={(e) => { e.preventDefault(); nav({ q: query }); }} className="flex h-12 w-full max-w-[330px] items-center gap-2 rounded-xl border border-black/[0.08] bg-[#ffffff] px-4">
           <Search size={17} className="text-ink-soft" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search articles" className="w-full bg-transparent text-[15px] outline-none" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search articles" className="admin-field-unstyled w-full bg-transparent text-[15px] outline-none" />
           {query && <button type="button" onClick={() => { setQuery(""); nav({ q: "" }); }} aria-label="Clear"><X size={15} className="text-ink-soft" /></button>}
         </form>
         <select value={type} onChange={(e) => nav({ type: e.target.value })} className={select} aria-label="Content type">
@@ -83,7 +83,7 @@ export function ArticlesTable({ rows, counts, tab, q, type, sort, admin }: {
         {pending && <Loader2 size={18} className="mt-3.5 animate-spin text-ink-soft" />}
       </div>
 
-      <Card className="mt-5 overflow-hidden">
+      <Card className="mt-5 overflow-hidden bg-[#ffffff]">
         <div className="flex h-[58px] items-center gap-4 border-b border-black/[0.06] px-6">
           <input type="checkbox" checked={allChecked} onChange={() => setSel(allChecked ? new Set() : new Set(rows.map((r) => r.id)))} className="h-5 w-5 accent-[#4E6B44]" aria-label="Select all" />
           {sel.size === 0 ? (

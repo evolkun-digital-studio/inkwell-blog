@@ -1,10 +1,10 @@
-# Inkwell — free multilingual publishing platform
+# PlaySphereWorld — free multilingual publishing platform
 
-A calm, "cozy storybook" reading site — cream pages, forest-green and plum sections, wavy section edges and little twinkling sparkles — built with **Next.js 15 (App Router)**, plus a private admin panel with an AI writing assistant, **English / Dutch / French** support, plagiarism checking with one-click rewrite, and an image picker that offers **stock photos** or **AI-generated images**.
+A calm, "cozy storybook" reading site — cream pages, forest-green and plum sections, wavy section edges and little twinkling sparkles — built with **Next.js 15 (App Router)**, plus a private admin panel with an AI writing assistant, **English / Dutch / French / Arabic / Portuguese** support, plagiarism checking with one-click rewrite, and an image picker that offers **stock photos** or **AI-generated images**.
 
 **The public site is free and open.** Visitors never sign up, log in or pay: every story is shown in full to everyone. Only the editorial team signs in, at **`/admin/login`**.
 
-> "Inkwell" is a placeholder brand. Change it with `NEXT_PUBLIC_SITE_NAME` in `.env` and the favicon in `src/app/icon.svg`.
+> The site brand is configured with `NEXT_PUBLIC_SITE_NAME` in `.env`; the favicon lives in `src/app/icon.svg`.
 
 ## Quick start
 
@@ -56,7 +56,7 @@ A new, empty database gets this first admin automatically (override with `ADMIN_
 
 ## Public pages
 
-All public pages exist in English, Dutch and French (`/en/…`, `/nl/…`, `/fr/…`), each with its own title, description, canonical URL, hreflang alternates and Open Graph tags.
+All public pages exist in English, Dutch, French, Arabic and Portuguese (`/en/…`, `/nl/…`, `/fr/…`, `/ar/…`, `/pt/…`), each with its own title, description, canonical URL, hreflang alternates and Open Graph tags.
 
 | Path | What it shows |
 |---|---|
@@ -132,7 +132,7 @@ Flagged sentences are highlighted in red in the editor. **Remove plagiarism** re
 |---|---|---|
 | `MONGODB_URI`, `MONGODB_DB` | **yes** | MongoDB Atlas connection (database defaults to `inkwell`) |
 | `NEXT_PUBLIC_SITE_URL` | in production | Canonical URLs, sitemap, Open Graph |
-| `NEXT_PUBLIC_SITE_NAME` | no | Brand name (default "Inkwell") |
+| `NEXT_PUBLIC_SITE_NAME` | no | Brand name (default "PlaySphereWorld") |
 | `ADMIN_LOGIN`, `ADMIN_PASSWORD` | no | First admin created in an empty database (default `inkwell@admin` / `admin@123123`) |
 | `SEED_DEMO` | no | Seed demo content into an empty database (default: on in development, off in production) |
 | `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_PLAGIARISM_MODEL`, `OPENAI_PLAGIARISM_SAMPLE`, `OPENAI_IMAGE_MODEL` | no | Plagiarism web check, AI images, AI writing (if no Anthropic key) |
@@ -161,7 +161,7 @@ MongoDB needs no manual migrations: document types live in `src/db/schema.ts`, a
 
 - Change the admin password (Admin → My account).
 - The rate limits (likes, comments, login, AI) are in memory per server (`src/lib/api.ts`); swap them for Redis/Upstash if you run more than one instance.
-- The admin panel is English-only; the public site is EN / NL / FR.
+- The admin panel is English-only; the public site is EN / NL / FR / AR / PT.
 - There's no password reset email yet: use `npm run admin:reset -- <login-id> <new-password>` on the server.
 
 ## Project structure

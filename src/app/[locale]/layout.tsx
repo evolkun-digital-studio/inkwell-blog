@@ -6,6 +6,7 @@ import { routing } from "@/i18n/routing";
 import { SITE, SITE_NAME, SITE_URL } from "@/lib/config";
 import { graph, newsMediaOrganization, webSite } from "@/lib/schema";
 import { JsonLd } from "@/components/seo/json-ld";
+import { SmoothScroll } from "@/components/site/smooth-scroll";
 import { ToastProvider } from "@/components/ui/toast";
 import { THEME_SCRIPT } from "@/components/ui/theme-toggle";
 import "@fontsource/inter/300.css";
@@ -37,14 +38,14 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const t = await getTranslations({ locale, namespace: "home" });
   return (
     // the theme script sets `dark` and `js` on <html> before paint, so React must not complain about the class
-    <html lang={locale} className="site" suppressHydrationWarning>
+    <html lang={locale} dir="ltr" className="site" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <JsonLd data={graph(newsMediaOrganization({ ...SITE, description: t("metaDescription") }), webSite(SITE, locale))} />
       </head>
       <body>
         <NextIntlClientProvider>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider><SmoothScroll>{children}</SmoothScroll></ToastProvider>
         </NextIntlClientProvider>
       </body>
     </html>

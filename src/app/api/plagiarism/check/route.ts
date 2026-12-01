@@ -4,7 +4,7 @@ import { checkPlagiarism } from "@/lib/plagiarism";
 import { bad, json } from "@/lib/api";
 import { getSettings } from "@/lib/settings";
 
-const Body = z.object({ content: z.string().max(200000), language: z.enum(["en", "nl", "fr"]), postId: z.string().optional() });
+const Body = z.object({ content: z.string().max(200000), language: z.enum(["en", "nl", "fr", "ar", "pt"]), postId: z.string().optional() });
 
 export const POST = guard(async (req: Request) => {
   await requireStaff();

@@ -6,7 +6,7 @@ import { bad, json, logAI, rateLimited } from "@/lib/api";
 
 const Body = z.object({
   title: z.string().max(300), subtitle: z.string().max(500).optional(), content: z.string().max(150000),
-  source: z.enum(["en", "nl", "fr"]), target: z.enum(["en", "nl", "fr"]),
+  source: z.enum(["en", "nl", "fr", "ar", "pt"]), target: z.enum(["en", "nl", "fr", "ar", "pt"]),
 });
 
 export const POST = guard(async (req: Request) => {

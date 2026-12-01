@@ -97,21 +97,21 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
       {/* ── header: 720px reading column ── */}
       <figure className="relative mx-auto mt-8 max-w-[1100px] overflow-hidden rounded-tile sm:mt-12">
         {post.coverImage && <ArticleCover src={post.coverImage} alt={post.coverAlt || post.title} />}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-black/90 via-black/60 to-transparent" aria-hidden />
-        <header className="absolute inset-y-0 right-0 flex w-full max-w-[680px] flex-col items-end overflow-y-auto p-5 text-right text-white sm:p-8">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 via-45% to-transparent to-70%" aria-hidden />
+        <header className="absolute inset-0 flex flex-col items-start justify-end overflow-y-auto p-4 text-left text-white sm:p-6 lg:p-8">
         {post.status !== "published" && (
-          <p className="mt-6"><span className="inline-flex h-8 items-center rounded-full bg-surface px-3 text-[13px] text-ink">{t("preview", { status: post.status })}</span></p>
+          <p className="mb-3"><span className="inline-flex h-8 items-center rounded-full bg-surface px-3 text-[13px] text-ink">{t("preview", { status: post.status })}</span></p>
         )}
-        <p className="mt-6 text-[12px] font-medium uppercase tracking-[0.14em] text-white/80">
+        <p className="t-eyebrow mt-0 text-[11px] leading-tight text-white/80 md:text-[13px]">
           {category ? <Link href={`/category/${category.slug}`} className="underline-offset-4 hover:text-ink hover:underline">{category.name}</Link> : typeLabel}
         </p>
-        <h1 data-article-title data-speakable="title" className="mt-3 text-[32px] leading-[1.08] tracking-[-0.03em] text-white [font-family:var(--font-display)] [font-weight:500] [overflow-wrap:anywhere]">
+        <h1 data-article-title data-speakable="title" className="mt-2 max-w-[820px] text-[16px] leading-[1.2] tracking-[-0.02em] text-white [font-weight:500] [overflow-wrap:anywhere] md:mt-3 md:text-[32px] md:leading-[1.08] md:tracking-[-0.03em] md:[font-family:var(--font-display)]">
           {post.title}
         </h1>
         {post.subtitle && (
-          <p data-speakable="summary" className="mt-4 text-[16px] leading-7 text-white/85 [overflow-wrap:anywhere]">{post.subtitle}</p>
+          <p data-speakable="summary" className="mt-3 max-w-[680px] text-[14px] leading-5 text-white/85 [overflow-wrap:anywhere] md:mt-4 md:text-[16px] md:leading-7">{post.subtitle}</p>
         )}
-        <div className="mt-6 flex items-center justify-end gap-3 text-[14px] text-white/85">
+        <div className="mt-4 flex items-center justify-start gap-3 text-left text-[14px] text-white/85 md:mt-6">
           <Avatar name={authorName} size={32} />
           <p className="min-w-0">
             <Link href={`/@${author.username}`} className="text-white underline-offset-4 hover:underline">{authorName}</Link>
@@ -168,16 +168,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           )}
           <div data-article-end className="mt-10"><ArticleActions /></div>
 
-          <section aria-labelledby="author-title" className="tile mt-10 flex flex-col gap-4 p-7 sm:flex-row sm:items-start">
-            <Avatar name={author.name} size={48} />
-            <div className="min-w-0">
-              <h2 id="author-title" className="text-[20px] leading-tight tracking-[-0.015em] text-ink [font-weight:500]">{t("writtenBy", { name: authorName })}</h2>
-              {author.bio && <p className="mt-2 text-[15px] leading-6 text-ink-soft [overflow-wrap:anywhere]">{author.bio}</p>}
-              <Link href={`/@${author.username}`} className="link-arrow mt-2 text-[14px]">{t("moreFrom", { name: author.name })}</Link>
-            </div>
-          </section>
-
-          <div className="mt-16"><Comments postId={post.id} initial={comments} /></div>
+          <div className="mt-8"><Comments postId={post.id} initial={comments} /></div>
         </article>
         <div aria-hidden className="hidden xl:block" />
       </div>

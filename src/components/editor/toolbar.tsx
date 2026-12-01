@@ -83,7 +83,7 @@ export function Toolbar({ editor, onInsert }: { editor: Editor; onInsert: (a: In
   const AlignIcon = { left: AlignLeft, center: AlignCenter, right: AlignRight, justify: AlignJustify }[align];
 
   return (
-    <div className="flex flex-wrap items-center gap-0.5 rounded-2xl border border-black/[0.06] bg-white px-2 py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.06)]" role="toolbar" aria-label="Formatting">
+    <div className="editor-toolbar flex flex-wrap items-center gap-0.5 rounded-2xl border border-black/[0.06] bg-white px-2 py-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.06)]" role="toolbar" aria-label="Formatting">
       <Dropdown label="Block type" width={210} trigger={<span className="min-w-[72px] text-left">{blockLabel(editor)}</span>}>
         {(close) => (
           <>

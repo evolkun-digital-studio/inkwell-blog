@@ -4,11 +4,17 @@ import { getDb } from "@/db";
 export type SiteSettings = {
   plagiarismMin: number;
   siteTagline: string;
+  homepageShowcase: { postIds: string[]; autoplay: boolean; interval: number };
+  topBlogs: { postIds: string[]; enabled: boolean; heading: string };
+  moreStories: { postIds: string[]; enabled: boolean; heading: string; initialVisible: number; showSearch: boolean; showSort: boolean; showDueToday: boolean; dueDates: Record<string, string>; descriptions: Record<string, string> };
 };
 
 const DEFAULTS: SiteSettings = {
   plagiarismMin: Number(process.env.PLAGIARISM_MIN_SCORE ?? 85),
   siteTagline: "Where good ideas find you",
+  homepageShowcase: { postIds: [], autoplay: true, interval: 3000 },
+  topBlogs: { postIds: [], enabled: true, heading: "Top Blogs" },
+  moreStories: { postIds: [], enabled: true, heading: "More stories", initialVisible: 5, showSearch: true, showSort: true, showDueToday: true, dueDates: {}, descriptions: {} },
 };
 
 export async function getSettings(): Promise<SiteSettings> {

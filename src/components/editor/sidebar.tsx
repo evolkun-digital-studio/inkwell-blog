@@ -179,7 +179,7 @@ function DocumentTab({ editor, draft, update, publications, onAction, busy, onPi
               <span key={t} className="flex items-center gap-1 rounded-md bg-black/[0.05] px-2 py-0.5 text-sm">{t}
                 <button onClick={() => update({ tags: draft.tags.filter((x) => x !== t) })} aria-label={`Remove ${t}`}><X size={12} /></button></span>
             ))}
-            {draft.tags.length < 20 && <input value={tag} onChange={(e) => setTag(e.target.value)} onKeyDown={addTag} placeholder={draft.tags.length ? "" : "Add a tag"} className="min-w-[90px] flex-1 bg-transparent outline-none" />}
+            {draft.tags.length < 20 && <input value={tag} onChange={(e) => setTag(e.target.value)} onKeyDown={addTag} placeholder={draft.tags.length ? "" : "Add a tag"} className="admin-field-unstyled min-w-[90px] flex-1 bg-transparent outline-none" />}
           </div>
           <p className="mt-1.5 text-sm text-ink-soft">Press Return to add.</p>
         </div>
@@ -485,7 +485,7 @@ function CategorySelect({ value, options, onChange, onCreated }: {
           <div className="flex items-center gap-2 rounded-lg bg-surface px-2.5">
             <Search size={15} className="text-ink-soft" />
             <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }} onKeyDown={onKey} placeholder="Search or create…"
-              aria-label="Search categories" className="h-9 w-full bg-transparent text-[15px] outline-none" />
+              aria-label="Search categories" className="admin-field-unstyled h-9 w-full bg-transparent text-[15px] outline-none" />
           </div>
           <ul role="listbox" className="mt-1 max-h-60 overflow-y-auto">
             {value && <li><button type="button" onClick={() => choose(null)} className="w-full rounded-lg px-2.5 py-2 text-left text-sm text-ink-soft hover:bg-surface">No category</button></li>}
