@@ -77,11 +77,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       <div className="absolute inset-0 bg-[#000]/30" onClick={onClose} aria-hidden />
       <div role="dialog" aria-modal="true" aria-label={t("search")} onKeyDown={onKeyDown}
         className="relative w-full max-w-[600px] overflow-hidden rounded-tile border border-line bg-canvas">
-        <div className="flex items-center gap-3 border-b border-line px-5">
+        <div data-bare-row className="flex items-center gap-3 border-b border-line px-5">
           {loading ? <Loader2 size={20} strokeWidth={1.5} className="shrink-0 animate-spin text-ink-soft" aria-hidden /> : <Search size={20} strokeWidth={1.5} className="shrink-0 text-ink-soft" aria-hidden />}
           <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("searchPlaceholder")} aria-label={t("search")}
             role="combobox" aria-expanded={items.length > 0} aria-controls={listId} aria-activedescendant={items.length ? `${listId}-${active}` : undefined} aria-autocomplete="list"
-            className="h-14 w-full bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-soft" />
+            data-bare autoComplete="off" spellCheck={false}
+            className="h-14 w-full border-0 bg-transparent text-[16px] text-ink shadow-none outline-none ring-0 placeholder:text-ink-soft focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0" />
           <kbd className="hidden shrink-0 rounded-md bg-surface px-1.5 py-0.5 text-[12px] text-ink-soft sm:block">Esc</kbd>
         </div>
         <ul ref={listRef} id={listId} role="listbox" aria-label={t("search")} className="max-h-[60vh] overflow-y-auto p-2">

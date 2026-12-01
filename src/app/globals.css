@@ -172,6 +172,46 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
+/* Bare input: no outline/ring/border/box in any state (e.g. the search palette field).
+   Focus is signalled by the parent row ([data-bare-row]:focus-within) instead. */
+input[data-bare],
+input[data-bare]:hover,
+input[data-bare]:focus,
+input[data-bare]:focus-visible,
+input[data-bare]:active,
+.site input[data-bare]:focus-visible {
+  outline: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  caret-color: currentColor;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+input[data-bare]::-webkit-search-decoration,
+input[data-bare]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+/* Autofill: paint over Chrome/Safari's yellow/blue fill with the canvas colour */
+input[data-bare]:-webkit-autofill,
+input[data-bare]:-webkit-autofill:hover,
+input[data-bare]:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px rgb(var(--c-white)) inset;
+  -webkit-text-fill-color: rgb(var(--c-ink));
+  transition: background-color 9999s ease-out 0s;
+}
+[data-bare-row] {
+  transition: border-color 150ms ease;
+}
+[data-bare-row]:focus-within {
+  border-bottom-color: rgb(var(--c-ink) / 0.22);
+}
+[data-bare-row]:focus-within > svg {
+  color: rgb(var(--c-ink));
+}
+
 /* Native scrolling only. Reduced motion turns every transition and animation off. */
 @media (prefers-reduced-motion: reduce) {
   *,
