@@ -203,7 +203,9 @@ jobs:
           partial_suffix="${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}.part"
 
           remote_exec() {
-            timeout --signal=TERM --kill-after=5s 60s ssh "${ssh_opts[@]}" "$remote" "$1"
+            local command="$1"
+            local limit="${2:-60s}"
+            timeout --signal=TERM --kill-after=5s "$limit" ssh "${ssh_opts[@]}" "$remote" "$command"
           }
 
           cleanup_partials() {
@@ -262,7 +264,9 @@ jobs:
 
           echo "Verifying uploaded artifact SHA256 before activation"
           remote_exec "cd '$incoming' && sha256sum --check '$checksum'"
-          remote_exec "bash '$incoming/$installer' '$SHA'"
+          echo "Starting remote installation (timeout: 600 seconds)"
+          remote_exec "bash '$incoming/$installer' '$SHA'" 600s
+          echo "Remote installation completed successfully"
           trap - EXIT
 
       - name: Public HTTPS verification
