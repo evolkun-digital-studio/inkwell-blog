@@ -46,7 +46,7 @@ export function Newsletter() {
     <section aria-labelledby="newsletter-title" className="mx-auto w-full max-w-page px-5 pb-20 sm:px-6 md:pb-32 lg:px-8">
       <div className="tile grid gap-10 px-6 py-12 sm:px-10 md:py-16 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16 lg:px-16">
         <div className="min-w-0">
-          <h2 id="newsletter-title" className="t-h2 text-ink">{t("headline")}</h2>
+          <h2 id="newsletter-title" className="t-h2 text-[32px] text-ink">{t.rich("headline", { line: (text) => <span className="whitespace-nowrap">{text}</span>, br: () => <br /> })}</h2>
           <p className="t-body mt-4 text-ink-soft">{t("line")}</p>
         </div>
 
@@ -64,8 +64,8 @@ export function Newsletter() {
             <div className="flex flex-col gap-3 sm:flex-row">
               <input id="nl-email" type="email" inputMode="email" autoComplete="email" value={email} maxLength={200}
                 onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: false })); }}
-                placeholder={t("emailPh")} aria-invalid={errors.email || undefined} aria-describedby={errors.email ? "nl-email-err" : undefined}
-                className={cn("h-12 min-w-0 flex-1 rounded-full border bg-canvas px-5 text-[16px] text-ink outline-none placeholder:text-ink-soft focus:border-accent",
+                aria-invalid={errors.email || undefined} aria-describedby={errors.email ? "nl-email-err" : undefined}
+                className={cn("h-14 w-full min-w-0 flex-1 rounded-full border bg-canvas px-5 text-[28px] text-ink outline-none placeholder:text-ink-soft focus:border-accent sm:w-auto md:h-12 md:text-[16px]",
                   errors.email ? "border-[#B3261E]" : "border-transparent")} />
               <button type="submit" disabled={status === "sending"} className="pill-primary">
                 {status === "sending" && <Loader2 size={16} strokeWidth={1.5} className="animate-spin" aria-hidden />}

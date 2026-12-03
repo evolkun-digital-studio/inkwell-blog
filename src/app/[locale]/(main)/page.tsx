@@ -72,7 +72,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {empty && <div className="mx-auto max-w-page px-5 pb-20 sm:px-6 lg:px-8"><EmptyState title={t("emptyTitle")} text={t("emptyText")} /></div>}
 
       {/* ── Latest news: 3 columns, the first card spans two ── */}
-      {news.length > 0 && <div className="mx-auto mt-8 max-w-page px-5 sm:px-6 lg:px-8"><FeaturedShowcase posts={news.slice(0, 5)} ariaLabel={t("newsTitle")} /></div>}
+      {news.length > 0 && <div className="mx-auto mt-8 max-w-page px-5 sm:px-6 lg:px-8"><FeaturedShowcase posts={news.slice(0, 2)} ariaLabel={t("newsTitle")} compactCards /></div>}
 
       {settings.topBlogs.enabled && topBlogs.length > 0 && (
         <Section aria-labelledby="top-blogs-title" className="pt-8 md:pt-10">

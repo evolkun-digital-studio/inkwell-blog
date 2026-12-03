@@ -9,10 +9,25 @@ import { postHref } from "./cards";
 type Story = Pick<FeedPost, "id"|"title"|"subtitle"|"slug"|"coverImage"|"coverAlt"|"locale"|"readingTime"|"publishedAt"|"authorName"|"authorUsername"|"categoryName"|"contentType">;
 const label = (p: Story, t: (key: string) => string) => p.categoryName || t(`contentType_${p.contentType}`);
 
-export async function FeaturedShowcase({ posts, ariaLabel }: { posts: Story[]; ariaLabel?: string }) {
+export async function FeaturedShowcase({ posts, ariaLabel, compactCards = false }: { posts: Story[]; ariaLabel?: string; compactCards?: boolean }) {
   const t = await getTranslations("listing");
   const [featured, ...secondary] = posts;
   if (!featured) return null;
+  const compactStory = (p: Story, standalone = false) => (
+    <article key={p.id} className={standalone ? "tile relative flex min-h-[130px] min-w-0 items-center gap-4 px-5 py-5 sm:px-6" : "relative flex min-h-[130px] items-center gap-4 py-4 first:pt-5 last:pb-5"}>
+      <div className="min-w-0 flex-1">
+        <p className="t-eyebrow">{label(p, t)}</p>
+        <h3 className="mt-1 line-clamp-2 text-[18px] leading-snug text-ink [font-weight:500] [overflow-wrap:anywhere]">
+          <Link href={postHref(p)} locale={p.locale as Locale} className="after:absolute after:inset-0 after:rounded-tile after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{p.title}</Link>
+        </h3>
+        <p className="mt-2 text-[13px] text-ink-soft">{formatDate(p.publishedAt, p.locale)} · {t("minRead", { n: p.readingTime })}</p>
+      </div>
+      <div className="media relative aspect-[4/3] w-24 shrink-0 sm:w-28">
+        {p.coverImage && <FadeImage src={p.coverImage} alt={p.coverAlt || p.title} fill sizes="112px" className="object-cover" />}
+      </div>
+    </article>
+  );
+  if (compactCards) return <section aria-label={ariaLabel ?? t("blogTitle")} className="grid gap-5 md:grid-cols-2">{posts.map((post) => compactStory(post, true))}</section>;
   return (
     <section aria-label={ariaLabel ?? t("blogTitle")} className="grid items-stretch gap-5 lg:grid-cols-[1.33fr_1fr]">
       <article className="tile tile-link group relative h-full min-h-[420px] overflow-hidden sm:min-h-[480px] lg:min-h-0">
@@ -29,20 +44,7 @@ export async function FeaturedShowcase({ posts, ariaLabel }: { posts: Story[]; a
         </div>
       </article>
       <div className="tile divide-y divide-line px-5 sm:px-6">
-        {secondary.slice(0, 4).map((p) => (
-          <article key={p.id} className="relative flex min-h-[130px] items-center gap-4 py-4 first:pt-5 last:pb-5">
-            <div className="min-w-0 flex-1">
-              <p className="t-eyebrow">{label(p, t)}</p>
-              <h3 className="mt-1 line-clamp-2 text-[18px] leading-snug text-ink [font-weight:500]">
-                <Link href={postHref(p)} locale={p.locale as Locale} className="after:absolute after:inset-0 after:content-['']">{p.title}</Link>
-              </h3>
-              <p className="mt-2 text-[13px] text-ink-soft">{formatDate(p.publishedAt, p.locale)} · {t("minRead", { n: p.readingTime })}</p>
-            </div>
-            <div className="media relative aspect-[4/3] w-24 shrink-0 sm:w-28">
-              {p.coverImage && <FadeImage src={p.coverImage} alt={p.coverAlt || p.title} fill sizes="112px" className="object-cover" />}
-            </div>
-          </article>
-        ))}
+        {secondary.slice(0, 4).map((p) => compactStory(p))}
       </div>
     </section>
   );

@@ -366,6 +366,7 @@
     "postCount": "{n, plural, =0 {لا توجد قصص بعد} one {قصة واحدة} other {# قصص}}",
     "readStory": "اقرأ القصة",
     "minRead": "{n} دقيقة قراءة",
+    "comments": "{n, plural, one {تعليق واحد} other {# تعليقات}}",
     "noCategories": "لا توجد تصنيفات بعد.",
     "contentType_journal": "مجلة",
     "contentType_guide": "دليل",

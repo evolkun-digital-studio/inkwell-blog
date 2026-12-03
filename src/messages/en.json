@@ -366,6 +366,7 @@
     "postCount": "{n, plural, =0 {No stories yet} one {# story} other {# stories}}",
     "readStory": "Read story",
     "minRead": "{n} min read",
+    "comments": "{n, plural, one {# response} other {# responses}}",
     "noCategories": "No categories yet.",
     "contentType_journal": "Journal",
     "contentType_guide": "Guide",
@@ -466,7 +467,7 @@
     "errorGeneric": "Something went wrong. Please try again.",
     "doneTitle": "You're in!",
     "doneText": "Look out for our next letter at {email}.",
-    "headline": "The best of the week, in your inbox.",
+    "headline": "<line>The best of the week</line><br></br>in your inbox.",
     "line": "New stories and guides. No spam, unsubscribe any time.",
     "subscribe": "Subscribe"
   }
