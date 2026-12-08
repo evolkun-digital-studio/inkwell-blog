@@ -278,8 +278,13 @@ export async function getPublications() {
 
 export async function getAllPublishedForSitemap() {
   const db = await getDb();
-  const posts = await db.posts.find(LIVE, { projection: { slug: 1, locale: 1, updatedAt: 1, translationGroupId: 1 } }).toArray();
-  return posts.map((p) => ({ slug: p.slug, locale: p.locale, updatedAt: p.updatedAt, group: p.translationGroupId }));
+  const posts = await db.posts.find(LIVE, { projection: { slug: 1, locale: 1, updatedAt: 1, translationGroupId: 1, contentType: 1, categoryId: 1 } }).toArray();
+  return posts.map((p) => ({
+    slug: p.slug, locale: p.locale, updatedAt: p.updatedAt, group: p.translationGroupId,
+    // Listings in every language are built from the English originals, so only those decide which
+    // listing pages have content.
+    canonical: p.locale === CANONICAL_LOCALE, contentType: p.contentType, categoryId: p.categoryId,
+  }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -428,7 +433,7 @@ export async function getWriters() {
 
 export async function getCategoriesForSitemap() {
   const db = await getDb();
-  return (await db.categories.find({}, { projection: { slug: 1, updatedAt: 1 } }).toArray()).map((c) => ({ slug: c.slug, updatedAt: c.updatedAt }));
+  return (await db.categories.find({}, { projection: { slug: 1, updatedAt: 1 } }).toArray()).map((c) => ({ id: c._id, slug: c.slug, updatedAt: c.updatedAt }));
 }
 
 export async function getPagesForSitemap() {
