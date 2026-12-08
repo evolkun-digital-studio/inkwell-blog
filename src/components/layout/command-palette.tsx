@@ -70,7 +70,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const it = items[i];
     if (!it) return;
     onClose();
-    router.push(it.kind === "all" ? `/search?q=${encodeURIComponent(q.trim())}` : `/@${it.r.authorUsername}/${it.r.slug}`);
+    router.push(it.kind === "all" ? `/search?q=${encodeURIComponent(q.trim())}` : `/blog/${it.r.slug}`);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {

@@ -146,14 +146,13 @@ export async function studioComments(opts: { status: "all" | "pending" | "visibl
     db.posts.find({}, { projection: { title: 1, locale: 1, slug: 1, authorId: 1, commentsEnabled: 1 } }).sort({ title: 1 }).limit(1000).toArray(),
   ]);
   const posts = await db.posts.find({ _id: { $in: [...new Set(rows.map((r) => r.postId))] } }, { projection: { title: 1, slug: 1, locale: 1, authorId: 1, status: 1 } }).toArray();
-  const users = new Map((await db.users.find({ _id: { $in: posts.map((p) => p.authorId) } }, { projection: { username: 1 } }).toArray()).map((u) => [u._id, u.username]));
   const pm = new Map(posts.map((p) => [p._id, p]));
   const list: CommentRow[] = rows.map((r) => {
     const p = pm.get(r.postId);
     return {
       id: r._id, parentId: r.parentId, name: r.author.name, avatar: r.author.avatar, text: r.text,
       status: r.status, createdAt: r.createdAt, postId: r.postId, postTitle: p?.title ?? "Deleted article", reported: r.reported,
-      postUrl: p && p.status === "published" ? `/${p.locale}/@${users.get(p.authorId) ?? ""}/${p.slug}` : null,
+      postUrl: p && p.status === "published" ? `/${p.locale}/blog/${p.slug}` : null,
     };
   });
   const selectedPost = opts.postId ? postRows.find((p) => p._id === opts.postId) : undefined;

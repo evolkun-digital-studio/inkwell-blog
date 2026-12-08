@@ -32,8 +32,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles: Entry[] = posts.map((p) => {
     const siblings = p.group ? posts.filter((x) => x.group === p.group) : [p];
     return {
-      url: `${SITE_URL}/${p.locale}/@${p.username}/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "weekly", priority: 0.8,
-      alternates: { languages: Object.fromEntries(siblings.map((s) => [s.locale, `${SITE_URL}/${s.locale}/@${s.username}/${s.slug}`])) },
+      url: `${SITE_URL}/${p.locale}/blog/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "weekly", priority: 0.8,
+      alternates: { languages: Object.fromEntries(siblings.map((s) => [s.locale, `${SITE_URL}/${s.locale}/blog/${s.slug}`])) },
     };
   });
   return [...sections, ...articles];

@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { SESSION_COOKIE, guard, logActivity, requireStaff } from "@/lib/auth";
+import { readSessionToken } from "@/lib/cookie-name";
+import { guard, logActivity, requireStaff } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { LOGIN_ID, normalizeLoginId } from "@/lib/staff";
 
@@ -42,7 +43,7 @@ export const PATCH = guard(async (req: Request) => {
   await db.users.updateOne({ _id: me.id }, { $set: set });
   if (b.newPassword) {
     // sign out every other device; this browser stays signed in
-    const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+    const token = readSessionToken(await cookies()) ?? "";
     const current = createHash("sha256").update(token).digest("hex");
     await db.sessions.deleteMany({ userId: me.id, _id: { $ne: current } });
   }

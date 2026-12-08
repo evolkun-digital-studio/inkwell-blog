@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Check, Loader2, MessageCircle, Pencil, Send, ThumbsUp, Trash2, Flag } from "lucide-react";
+import { Check, ChevronDown, Loader2, MessageCircle, Pencil, Send, ThumbsUp, Trash2, Flag } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { useArticle } from "./interactions";
 import { findLink } from "@/lib/comments/noLinks";
+import { renameLocalKey } from "@/lib/local-storage-rename";
 
 type CommentRow = {
   id: string;
@@ -99,9 +100,11 @@ export function Comments({ postId }: { postId: string }) {
   useEffect(() => {
     const readyTimer = window.setTimeout(() => setReady(true), 3000);
     const storageTimer = window.setTimeout(() => {
+      renameLocalKey("inkwell-comment-name", "playsphereworld-comment-name");
+      renameLocalKey("inkwell-comment-email", "playsphereworld-comment-email");
       try {
-        const savedName = localStorage.getItem("inkwell-comment-name");
-        const savedEmail = localStorage.getItem("inkwell-comment-email");
+        const savedName = localStorage.getItem("playsphereworld-comment-name");
+        const savedEmail = localStorage.getItem("playsphereworld-comment-email");
         if (savedName) setName(savedName);
         if (savedEmail) setEmail(savedEmail);
       } catch {
@@ -179,8 +182,8 @@ export function Comments({ postId }: { postId: string }) {
     try {
       if (!authenticated) {
         try {
-          localStorage.setItem("inkwell-comment-name", displayName);
-          localStorage.setItem("inkwell-comment-email", email.trim());
+          localStorage.setItem("playsphereworld-comment-name", displayName);
+          localStorage.setItem("playsphereworld-comment-email", email.trim());
         } catch {
           setError(t("commentStorageError"));
         }
@@ -336,11 +339,12 @@ export function Comments({ postId }: { postId: string }) {
     <section id="responses" className="scroll-mt-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[24px] leading-tight tracking-[-0.02em] text-ink [font-weight:500]">{t("commentsHeading", { n: count })}</h2>
-        <label className="flex items-center gap-2 text-[13px] text-ink-soft">
-          <span>{t("sortComments")}</span>
-          <select value={sort} onChange={(event) => changeSort(event.target.value as "newest" | "oldest")} className="field h-10 w-auto py-1">
+        <label className="relative inline-flex min-h-11 items-center rounded-full border border-line bg-canvas shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+          <span className="sr-only">{t("sortComments")}</span>
+          <select value={sort} onChange={(event) => changeSort(event.target.value as "newest" | "oldest")} className="h-11 cursor-pointer appearance-none rounded-full bg-transparent pl-4 pr-10 text-[14px] text-ink outline-none [font-weight:500]">
             <option value="newest">{t("newestFirst")}</option><option value="oldest">{t("oldestFirst")}</option>
           </select>
+          <ChevronDown size={16} strokeWidth={1.75} className="pointer-events-none absolute right-3 text-ink-soft" aria-hidden />
         </label>
       </div>
 

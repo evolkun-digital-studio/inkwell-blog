@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { DB } from "@/db";
-import { VISITOR_COOKIE } from "./cookie-name";
+import { LEGACY_VISITOR_COOKIE, VISITOR_COOKIE } from "./cookie-name";
 import { clientIdentity } from "./request-security";
 
 type RateLimitDoc = { _id: string; count: number; expiresAt: Date };
@@ -31,7 +31,9 @@ export async function consumeRateLimit(collection: AtomicRateLimitCollection, op
 export function requestActor(req: Request) {
   const trustedIp = clientIdentity(req);
   if (trustedIp !== "unknown") return `ip:${trustedIp}`;
-  const cookie = req.headers.get("cookie")?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${VISITOR_COOKIE}=`))?.slice(VISITOR_COOKIE.length + 1);
+  const parts = req.headers.get("cookie")?.split(";").map((part) => part.trim()) ?? [];
+  const read = (name: string) => parts.find((part) => part.startsWith(`${name}=`))?.slice(name.length + 1);
+  const cookie = read(VISITOR_COOKIE) || read(LEGACY_VISITOR_COOKIE);
   return cookie && /^[a-f\d-]{20,80}$/i.test(cookie) ? `visitor:${cookie}` : "client:unknown";
 }
 

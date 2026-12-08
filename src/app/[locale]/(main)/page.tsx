@@ -63,7 +63,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           return [...new Map([...selected, ...fallback].map((post) => [post.id, post])).values()].slice(0, 5).map((post) => ({ ...post, publishedAt: post.publishedAt?.toISOString() ?? null }));
         })()} interval={settings.homepageShowcase.interval} autoplay={settings.homepageShowcase.autoplay} />
 
-        {settings.moreStories.enabled && <MoreStories posts={[...configuredMoreStories, ...news, ...blog].filter((post, index, all) => all.findIndex((item) => item.id === post.id) === index).map((post) => ({ ...post, publishedAt: post.publishedAt?.toISOString() ?? null }))} heading={settings.moreStories.heading || t("moreStories")} initialVisible={settings.moreStories.initialVisible} showSearch={settings.moreStories.showSearch} showSort={settings.moreStories.showSort} showDueToday={settings.moreStories.showDueToday} dueDates={settings.moreStories.dueDates} descriptions={settings.moreStories.descriptions} />}
+        {settings.moreStories.enabled && <MoreStories posts={[...configuredMoreStories, ...news, ...blog].filter((post, index, all) => all.findIndex((item) => item.id === post.id) === index).map((post) => ({ ...post, publishedAt: post.publishedAt?.toISOString() ?? null }))} heading={settings.moreStories.heading || t("moreStories")} initialVisible={settings.moreStories.initialVisible} showSearch={settings.moreStories.showSearch} showSort={settings.moreStories.showSort} descriptions={settings.moreStories.descriptions} />}
 
         </div>
 

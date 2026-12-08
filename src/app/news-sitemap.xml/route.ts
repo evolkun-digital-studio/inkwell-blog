@@ -12,7 +12,7 @@ const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export async function GET() {
   const posts = await getRecentForNewsSitemap(48);
   const body = posts.map((p) => `  <url>
-    <loc>${xml(`${SITE_URL}/${p.locale}/@${p.username}/${p.slug}`)}</loc>
+    <loc>${xml(`${SITE_URL}/${p.locale}/blog/${p.slug}`)}</loc>
     <news:news>
       <news:publication>
         <news:name>${xml(SITE_NAME)}</news:name>

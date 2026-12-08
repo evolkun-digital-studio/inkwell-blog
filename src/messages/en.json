@@ -328,6 +328,8 @@
     "sortStories": "Sort stories",
     "newest": "Newest",
     "oldest": "Oldest",
+    "newestFirst": "Newest first",
+    "oldestFirst": "Oldest first",
     "searchStories": "Search stories",
     "dueToday": "Due today",
     "noStoriesMatch": "No stories match those filters.",

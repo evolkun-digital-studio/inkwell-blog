@@ -17,7 +17,7 @@ async function unsplash({ q, orientation, color, page = 1 }: Opts): Promise<Stoc
   const r = await fetch(u, { headers: { Authorization: `Client-ID ${key}`, "Accept-Version": "v1" } });
   if (!r.ok) return [];
   const d = await r.json();
-  const ref = "?utm_source=inkwell&utm_medium=referral";
+  const ref = "?utm_source=playsphereworld&utm_medium=referral";
   return (d.results ?? []).map((p: any) => ({
     id: `unsplash-${p.id}`, source: "unsplash", thumb: p.urls.small, full: p.urls.regular, width: p.width, height: p.height,
     author: p.user?.name, authorUrl: p.user?.links?.html + ref, pageUrl: p.links?.html + ref, alt: p.alt_description,

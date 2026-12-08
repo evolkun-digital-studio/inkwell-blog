@@ -44,7 +44,7 @@ export function HeroSlideshow({ slides, interval = 5000, autoplay = true, classN
         <div className="absolute inset-0 z-10 flex items-end bg-gradient-to-t from-black/70 via-black/15 via-45% to-transparent p-4 text-white min-[400px]:p-5 md:from-black/80 md:via-black/30 md:via-50% md:p-8" aria-live="polite">
           <div className="min-w-0 max-w-3xl">
             <p className="t-eyebrow text-[10px] leading-tight text-white/80 md:text-[13px]">{active.categoryName ?? active.contentType}</p>
-            <h2 className="mt-1.5 line-clamp-2 text-[20px] leading-[1.3] tracking-[-0.015em] [font-weight:500] [overflow-wrap:anywhere] md:mt-2 md:text-[34px] md:leading-[1.2] md:tracking-[-0.02em]"><Link href={`/@${active.authorUsername}/${active.slug}`} locale={active.locale as Locale} className="after:absolute after:inset-0 after:rounded-tile after:content-['']">{active.title}</Link></h2>
+            <h2 className="mt-1.5 line-clamp-2 text-[20px] leading-[1.3] tracking-[-0.015em] [font-weight:500] [overflow-wrap:anywhere] md:mt-2 md:text-[34px] md:leading-[1.2] md:tracking-[-0.02em]"><Link href={`/blog/${active.slug}`} locale={active.locale as Locale} className="after:absolute after:inset-0 after:rounded-tile after:content-['']">{active.title}</Link></h2>
             <p className="t-eyebrow mt-2 text-[11px] leading-tight text-white/75 md:mt-4 md:text-[13px]"><time dateTime={active.publishedAt ?? undefined}>{formatDate(active.publishedAt, active.locale)}</time> · {tf("minRead", { n: active.readingTime })}</p>
           </div>
         </div>
@@ -56,7 +56,7 @@ export function HeroSlideshow({ slides, interval = 5000, autoplay = true, classN
       <div key={active.id} className="hidden" aria-hidden="true">
         <div className="min-w-0 md:col-span-9">
           <p className="t-eyebrow text-ink-soft">{active.categoryName ?? active.contentType}</p>
-          <h2 className="mt-2 line-clamp-2 text-[26px] leading-[1.15] tracking-[-0.025em] text-ink [font-weight:500] [overflow-wrap:anywhere] md:text-[34px]"><Link href={`/@${active.authorUsername}/${active.slug}`} locale={active.locale as Locale} className="after:absolute after:inset-0 after:rounded-tile after:content-[''] hover:underline">{active.title}</Link></h2>
+          <h2 className="mt-2 line-clamp-2 text-[26px] leading-[1.15] tracking-[-0.025em] text-ink [font-weight:500] [overflow-wrap:anywhere] md:text-[34px]"><Link href={`/blog/${active.slug}`} locale={active.locale as Locale} className="after:absolute after:inset-0 after:rounded-tile after:content-[''] hover:underline">{active.title}</Link></h2>
           {active.subtitle && <p className="t-body mt-3 line-clamp-2 max-w-2xl text-ink-soft [overflow-wrap:anywhere]">{active.subtitle}</p>}
         </div>
         <p className="t-eyebrow text-left md:col-span-3 md:pt-2 md:text-right"><time dateTime={active.publishedAt ?? undefined}>{formatDate(active.publishedAt, active.locale)}</time> · {tf("minRead", { n: active.readingTime })}</p>

@@ -14,7 +14,7 @@ export async function FeaturedShowcase({ posts, ariaLabel, compactCards = false 
   const [featured, ...secondary] = posts;
   if (!featured) return null;
   const compactStory = (p: Story, standalone = false) => (
-    <article key={p.id} className={standalone ? "tile relative flex min-h-[130px] min-w-0 items-center gap-4 px-5 py-5 sm:px-6" : "relative flex min-h-[130px] items-center gap-4 py-4 first:pt-5 last:pb-5"}>
+    <article key={p.id} className={standalone ? "tile relative flex min-h-[130px] min-w-0 items-center gap-4 px-5 py-5 sm:px-6" : "relative flex min-h-[156px] items-center gap-5 py-4 first:pt-5 last:pb-5"}>
       <div className="min-w-0 flex-1">
         <p className="t-eyebrow">{label(p, t)}</p>
         <h3 className="mt-1 line-clamp-2 text-[18px] leading-snug text-ink [font-weight:500] [overflow-wrap:anywhere]">
@@ -22,17 +22,17 @@ export async function FeaturedShowcase({ posts, ariaLabel, compactCards = false 
         </h3>
         <p className="mt-2 text-[13px] text-ink-soft">{formatDate(p.publishedAt, p.locale)} · {t("minRead", { n: p.readingTime })}</p>
       </div>
-      <div className="media relative aspect-[4/3] w-24 shrink-0 sm:w-28">
-        {p.coverImage && <FadeImage src={p.coverImage} alt={p.coverAlt || p.title} fill sizes="112px" className="object-cover" />}
+      <div className={standalone ? "media relative aspect-[4/3] w-24 shrink-0 sm:w-28" : "media relative aspect-square w-28 shrink-0 sm:w-36"}>
+        {p.coverImage && <FadeImage src={p.coverImage} alt={p.coverAlt || p.title} fill sizes={standalone ? "112px" : "(min-width: 640px) 144px, 112px"} className="object-cover" />}
       </div>
     </article>
   );
   if (compactCards) return <section aria-label={ariaLabel ?? t("blogTitle")} className="grid gap-5 md:grid-cols-2">{posts.map((post) => compactStory(post, true))}</section>;
   return (
-    <section aria-label={ariaLabel ?? t("blogTitle")} className="grid items-stretch gap-5 lg:grid-cols-[1.33fr_1fr]">
-      <article className="tile tile-link group relative h-full min-h-[420px] overflow-hidden sm:min-h-[480px] lg:min-h-0">
+    <section aria-label={ariaLabel ?? t("blogTitle")} className="grid items-start gap-5 lg:grid-cols-[1.33fr_1fr]">
+      <article className="tile tile-link group relative h-full min-h-[420px] overflow-hidden sm:min-h-[480px]">
         <Link href={postHref(featured)} locale={featured.locale as Locale} aria-label={featured.title} className="absolute inset-0 z-10 rounded-tile focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
-        <div className="media relative h-full min-h-[420px] overflow-hidden sm:min-h-[480px] lg:min-h-0">
+        <div className="media relative h-full min-h-[420px] overflow-hidden sm:min-h-[480px]">
           {featured.coverImage && <FadeImage src={featured.coverImage} alt={featured.coverAlt || featured.title} fill priority sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover object-center" />}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 via-45% to-transparent md:from-black/80 md:via-black/25 md:via-50%" aria-hidden />
           <div className="absolute inset-x-0 bottom-0 z-[1] p-4 text-left text-white min-[400px]:p-5 md:p-8">
@@ -72,11 +72,11 @@ export async function FeaturedStage({ posts, className = "", heading }: { posts:
   </section>;
 }
 
-export async function ArticleRows({ posts, className = "" }: { posts: Story[]; className?: string }) {
+export async function ArticleRows({ posts, className = "", largeMedia = false }: { posts: Story[]; className?: string; largeMedia?: boolean }) {
   const t = await getTranslations("listing");
-  return <ul className={`tile divide-y divide-line px-5 sm:px-7 ${className}`}>{posts.map((p) => <li key={p.id}><article className="relative flex items-center gap-5 py-5 sm:py-6">
+  return <ul className={`tile divide-y divide-line px-5 sm:px-7 ${className}`}>{posts.map((p) => <li key={p.id}><article className={`relative flex items-center py-5 sm:py-6 ${largeMedia ? "min-h-[164px] gap-5 sm:min-h-[220px] sm:gap-7" : "gap-5"}`}>
     <div className="min-w-0 flex-1"><p className="t-eyebrow">{label(p,t)} · {formatDate(p.publishedAt,p.locale)}</p><h3 className="mt-2 text-[19px] leading-snug text-ink [font-weight:500]"><Link href={postHref(p)} locale={p.locale as Locale} className="after:absolute after:inset-0 after:content-['']">{p.title}</Link></h3>{p.subtitle && <p className="mt-2 line-clamp-2 max-w-3xl text-[15px] leading-6 text-ink-soft">{p.subtitle}</p>}<p className="mt-2 text-[13px] text-ink-soft">{t("minRead",{n:p.readingTime})}</p></div>
-    <div className="media relative aspect-[4/3] w-28 shrink-0 sm:w-40">{p.coverImage && <FadeImage src={p.coverImage} alt={p.coverAlt || p.title} fill sizes="160px" className="object-cover" />}</div>
+    <div className={`media relative shrink-0 ${largeMedia ? "aspect-square w-32 sm:w-48" : "aspect-[4/3] w-28 sm:w-40"}`}>{p.coverImage && <FadeImage src={p.coverImage} alt={p.coverAlt || p.title} fill sizes={largeMedia ? "(min-width: 640px) 192px, 128px" : "160px"} className="object-cover" />}</div>
   </article></li>)}</ul>;
 }
 

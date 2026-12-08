@@ -3,8 +3,8 @@ import test from "node:test";
 import { resolveStorageConfig, validateRuntimeConfig } from "./runtime-config";
 
 const production = {
-  NODE_ENV: "production", MONGODB_URI: "mongodb://db.internal/inkwell", MONGODB_DB: "inkwell-prod",
-  NEXT_PUBLIC_SITE_URL: "https://news.example.com", NEXT_PUBLIC_SITE_NAME: "Inkwell",
+  NODE_ENV: "production", MONGODB_URI: "mongodb://db.internal/playsphereworld", MONGODB_DB: "playsphereworld-prod",
+  NEXT_PUBLIC_SITE_URL: "https://news.example.com", NEXT_PUBLIC_SITE_NAME: "PlaySphereWorld",
   COMMENT_HASH_SECRET: "x".repeat(32), STORAGE_MODE: "r2", R2_ACCOUNT_ID: "account", R2_ACCESS_KEY_ID: "key",
   R2_SECRET_ACCESS_KEY: "secret", R2_BUCKET_NAME: "bucket", R2_PUBLIC_URL: "https://media.example.com",
 };
@@ -15,7 +15,7 @@ test("production runtime validation rejects missing secrets and localhost canoni
 });
 
 test("build validation does not require runtime database credentials", () => {
-  assert.doesNotThrow(() => validateRuntimeConfig({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://news.example.com", NEXT_PUBLIC_SITE_NAME: "Inkwell" }, "build"));
+  assert.doesNotThrow(() => validateRuntimeConfig({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://news.example.com", NEXT_PUBLIC_SITE_NAME: "PlaySphereWorld" }, "build"));
 });
 
 test("production storage cannot silently select release-local disk", () => {

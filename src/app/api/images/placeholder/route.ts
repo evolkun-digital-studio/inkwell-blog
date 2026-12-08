@@ -1,7 +1,7 @@
 // Generates a deterministic abstract SVG — used for demo stock results and demo "AI" images when no API keys are set.
 export async function GET(req: Request) {
   const u = new URL(req.url);
-  const seed = u.searchParams.get("seed") ?? "inkwell";
+  const seed = u.searchParams.get("seed") ?? "playsphereworld";
   const w = Math.min(2000, Number(u.searchParams.get("w") ?? 1200));
   const h = Math.min(2000, Number(u.searchParams.get("h") ?? 800));
   let x = 0;

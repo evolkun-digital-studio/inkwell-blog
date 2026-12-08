@@ -31,7 +31,7 @@ export function resolveStorageConfig(env: Env = process.env, cwd = process.cwd()
     if (production) throw new Error("STORAGE_MODE must be explicitly configured in production.");
     return { mode: "local", directory: path.resolve(cwd, ".data/uploads"), publicPath: "/api/uploads" };
   }
-  const prefix = (env.STORAGE_PREFIX?.trim() || "inkwell").replace(/^\/+|\/+$/g, "");
+  const prefix = (env.STORAGE_PREFIX?.trim() || "playsphereworld").replace(/^\/+|\/+$/g, "");
   if (!/^[a-z0-9][a-z0-9/_-]*$/i.test(prefix) || prefix.includes("..")) throw new Error("STORAGE_PREFIX is invalid.");
   if (mode === "r2") {
     const keys = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME", "R2_PUBLIC_URL"] as const;

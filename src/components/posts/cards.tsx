@@ -9,7 +9,7 @@ import { cn, formatDate } from "@/lib/utils";
 export type CardPost = Pick<FeedPost,
   "id" | "title" | "subtitle" | "slug" | "coverImage" | "coverAlt" | "locale" | "readingTime" | "publishedAt" | "authorName" | "authorUsername" | "categoryName" | "categorySlug" | "contentType" | "commentCount">;
 
-export const postHref = (p: Pick<CardPost, "authorUsername" | "slug">) => `/@${p.authorUsername}/${p.slug}`;
+export const postHref = (p: Pick<CardPost, "slug">) => `/blog/${p.slug}`;
 export const iso = (d: Date | string | null) => (d ? new Date(d).toISOString() : undefined);
 
 /**

@@ -1,6 +1,6 @@
 import type { DB } from "@/db";
 
-/** Login IDs are an email address or any simple id such as "inkwell@admin" (no spaces, 3–200 characters). */
+/** Login IDs are an email address or any simple id such as "playsphereworld@admin" (no spaces, 3–200 characters). */
 export const LOGIN_ID = /^[^\s]{3,200}$/;
 export const normalizeLoginId = (s: string) => s.trim().toLowerCase();
 
