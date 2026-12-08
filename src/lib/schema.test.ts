@@ -5,10 +5,10 @@ import {
   serializeJsonLd, truncateHeadline, webSite, type Site,
 } from "./schema";
 
-const site: Site = { url: "https://example.com", name: "Inkwell", logo: "/logo.png" };
+const site: Site = { url: "https://example.com", name: "PlaySphereWorld", logo: "/logo.png" };
 
 const article = () => newsArticle(site, {
-  url: "https://example.com/en/@admin/hello", headline: "Hello world", description: "A short summary.",
+  url: "https://example.com/en/blog/hello", headline: "Hello world", description: "A short summary.",
   image: "/seed/cover-1.svg", datePublished: new Date("2026-11-17T09:00:00Z"), dateModified: new Date("2026-11-18T10:00:00Z"),
   authorName: "Leila", authorUrl: "https://example.com/en/@admin", section: "Health", keywords: ["food", "health"], locale: "en",
 });
@@ -24,7 +24,7 @@ test("NewsArticle has every property Google's article rich result reads", () => 
   assert.equal(a.articleSection, "Health");
   assert.equal(a.keywords, "food, health");
   assert.equal(a.datePublished, "2026-11-17T09:00:00.000Z");
-  assert.deepEqual(a.mainEntityOfPage, { "@type": "WebPage", "@id": "https://example.com/en/@admin/hello" });
+  assert.deepEqual(a.mainEntityOfPage, { "@type": "WebPage", "@id": "https://example.com/en/blog/hello" });
 });
 
 test("author is a Person with name and url", () => {
@@ -35,7 +35,7 @@ test("author is a Person with name and url", () => {
 test("publisher is a NewsMediaOrganization with an ImageObject logo", () => {
   const p = article().publisher as Record<string, any>;
   assert.equal(p["@type"], "NewsMediaOrganization");
-  assert.equal(p.name, "Inkwell");
+  assert.equal(p.name, "PlaySphereWorld");
   assert.equal(p.url, "https://example.com");
   assert.equal(p.logo["@type"], "ImageObject");
   assert.equal(p.logo.url, "https://example.com/logo.png");
@@ -51,7 +51,7 @@ test("image is an array of three absolute URLs (1:1, 4:3, 16:9)", () => {
 test("CDN images are cropped on the CDN", () => {
   const u = imageVariants("https://images.unsplash.com/photo-1?ixid=abc", site.url);
   assert.deepEqual(u.map((x) => new URL(x).searchParams.get("h")), ["1200", "900", "675"]);
-  const c = imageVariants("https://res.cloudinary.com/demo/image/upload/v1/inkwell/a.png", site.url);
+  const c = imageVariants("https://res.cloudinary.com/demo/image/upload/v1/playsphereworld/a.png", site.url);
   assert.match(c[2], /\/upload\/c_fill,g_auto,w_1200,h_675\/v1\//);
 });
 

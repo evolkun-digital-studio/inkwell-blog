@@ -1,10 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { renameLocalKey } from "./local-storage-rename";
 
-/** Saved stories live in this browser only: localStorage "inkwell_saved" = array of post ids (newest first). */
-const KEY = "inkwell_saved";
-const EVENT = "inkwell:saved";
+/** Saved stories live in this browser only: localStorage "playsphereworld_saved" = array of post ids (newest first). */
+const KEY = "playsphereworld_saved";
+const LEGACY_KEY = "inkwell_saved";
+const EVENT = "playsphereworld:saved";
 const MAX = 200;
 const EMPTY: string[] = [];
 
@@ -12,6 +14,7 @@ let cacheRaw: string | null = null;
 let cacheVal: string[] = EMPTY;
 
 function snapshot(): string[] {
+  renameLocalKey(LEGACY_KEY, KEY);
   let raw = "[]";
   try { raw = localStorage.getItem(KEY) ?? "[]"; } catch { /* storage blocked */ }
   if (raw !== cacheRaw) {

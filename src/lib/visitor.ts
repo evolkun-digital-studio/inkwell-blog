@@ -1,12 +1,12 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { VISITOR_COOKIE, VISITOR_MAX_AGE } from "./cookie-name";
+import { VISITOR_COOKIE, VISITOR_MAX_AGE, readVisitorCookie } from "./cookie-name";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The visitor id from the request cookie, or null (pages / server components). */
 export async function getVisitorId(): Promise<string | null> {
-  const v = (await cookies()).get(VISITOR_COOKIE)?.value;
+  const v = readVisitorCookie(await cookies());
   return v && UUID.test(v) ? v : null;
 }
 

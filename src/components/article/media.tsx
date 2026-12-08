@@ -7,7 +7,7 @@ import { X } from "lucide-react";
 import { isUnoptimized } from "@/components/site/fade-image";
 
 type Shot = { src: string; alt: string };
-const OPEN = "inkwell:lightbox";
+const OPEN = "playsphereworld:lightbox";
 
 /** Rounded cover image; a click opens it full size. */
 export function ArticleCover({ src, alt }: { src: string; alt: string }) {

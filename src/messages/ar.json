@@ -328,6 +328,8 @@
     "sortStories": "ترتيب القصص",
     "newest": "الأحدث",
     "oldest": "الأقدم",
+    "newestFirst": "الأحدث أولًا",
+    "oldestFirst": "الأقدم أولًا",
     "searchStories": "ابحث عن القصص",
     "dueToday": "مقررة اليوم",
     "noStoriesMatch": "لا توجد قصص تطابق هذه الفلاتر.",

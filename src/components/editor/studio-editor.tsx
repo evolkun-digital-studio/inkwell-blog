@@ -289,7 +289,7 @@ export function StudioEditor({ initial, publications, categories: initialCategor
   const titleMissing = touched && !draft.title.trim();
   const statusLine = saveState === "saving" ? "Saving…" : saveState === "dirty" ? (live ? "Unsaved changes" : "Editing…")
     : saveState === "error" ? "Couldn't save — retrying on next change" : savedAt ? `Saved ${savedAt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" })}` : "New article";
-  const liveUrl = `/${draft.locale}/@${draft.authorUsername}/${draft.slug}`;
+  const liveUrl = `/${draft.locale}/blog/${draft.slug}`;
 
   return (
     <div className="min-h-screen bg-paper">
@@ -396,7 +396,7 @@ export function StudioEditor({ initial, publications, categories: initialCategor
                 titleMissing && "border-l-2 border-red-500 pl-3")} />
             {titleMissing && <p className="mt-1 text-[15px] text-red-600">A title is required.</p>}
             <div className="mt-3 flex items-center text-[16px] text-ink-soft">
-              <span className="shrink-0">{siteHost}/{draft.locale}/@{draft.authorUsername}/</span>
+              <span className="shrink-0">{siteHost}/{draft.locale}/blog/</span>
               <input value={draft.slug} placeholder="your-article-link" aria-label="Article link"
                 onChange={(e) => { setSlugTouched(true); update({ slug: slugify(e.target.value).slice(0, 100) || "" }); }}
                 className="admin-field-unstyled min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-soft" />

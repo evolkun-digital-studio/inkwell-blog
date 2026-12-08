@@ -328,6 +328,8 @@
     "sortStories": "Trier les histoires",
     "newest": "Plus récentes",
     "oldest": "Plus anciennes",
+    "newestFirst": "Plus récents d'abord",
+    "oldestFirst": "Plus anciens d'abord",
     "searchStories": "Rechercher des histoires",
     "dueToday": "Prévues aujourd’hui",
     "noStoriesMatch": "Aucune histoire ne correspond à ces filtres.",

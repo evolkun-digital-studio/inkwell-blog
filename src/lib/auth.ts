@@ -8,8 +8,7 @@ import { assertSameOrigin, RequestSecurityError } from "./request-security";
 import { isAdministratorRole, isStaffRole, type StaffRole } from "./auth-policy";
 
 export { SESSION_COOKIE } from "./cookie-name";
-import { SESSION_COOKIE } from "./cookie-name";
-const SESSION_DAYS = 30;
+import { LEGACY_SESSION_COOKIE, SESSION_COOKIE, SESSION_DAYS, readSessionToken } from "./cookie-name";
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
 
 export type Role = StaffRole;
@@ -28,12 +27,13 @@ export async function createSession(userId: string) {
 
 export async function destroySession() {
   const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
+  const token = readSessionToken(jar);
   if (token) {
     const db = await getDb();
     await db.sessions.deleteOne({ _id: sha(token) });
   }
   jar.delete(SESSION_COOKIE);
+  jar.delete(LEGACY_SESSION_COOKIE);
 }
 
 /**
@@ -41,7 +41,7 @@ export async function destroySession() {
  * (which may not modify cookies); the stale cookie is then simply ignored.
  */
 export async function revokeCurrentSession() {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = readSessionToken(await cookies());
   if (!token) return;
   const db = await getDb();
   await db.sessions.deleteOne({ _id: sha(token) });
@@ -49,7 +49,7 @@ export async function revokeCurrentSession() {
 
 /** The signed-in user for this request (cached per request), or null. */
 export const getCurrentUser = cache(async (): Promise<User | null> => {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = readSessionToken(await cookies());
   if (!token) return null;
   const db = await getDb();
   const session = await db.sessions.findOne({ _id: sha(token), expiresAt: { $gt: new Date() } });

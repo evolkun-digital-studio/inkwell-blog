@@ -64,7 +64,7 @@ export default async function BlogPage({ params, searchParams }: Props) {
         )}
         {!featured ? <EmptyState className="mt-10" title={t("noPosts")} text={t("noPostsHint")} /> : <>
           <div className="mt-8"><FeaturedShowcase posts={list.posts.slice(0, 5)} ariaLabel={t("blogTitle")} /></div>
-          {more.length > 0 && <section className="mt-16" aria-labelledby="more-articles"><h2 id="more-articles" className="t-h2">{t("moreArticles")}</h2><ArticleRows posts={more} className="mt-6" /></section>}
+          {more.length > 0 && <section className="mt-16" aria-labelledby="more-articles"><h2 id="more-articles" className="t-h2">{t("moreArticles")}</h2><ArticleRows posts={more} className="mt-6" largeMedia /></section>}
           <Pagination page={list.page} pages={list.pages} basePath="/blog" query={{ q: q || undefined }} />
         </>}
       </div>

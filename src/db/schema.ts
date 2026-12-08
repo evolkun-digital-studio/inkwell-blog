@@ -56,7 +56,7 @@ export type Post = {
   publicationId: string | null;
 };
 
-/** Anonymous like: one per visitor cookie (inkwell_vid) per post. */
+/** Anonymous like: one per visitor cookie (playsphereworld_vid) per post. */
 export type Like = { id: string; visitorId: string; postId: string; createdAt: Date };
 export type Comment = {
   id: string;

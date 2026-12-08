@@ -23,7 +23,7 @@ export function StoryCard({ post }: { post: CardPost }) {
   const t = useTranslations("feed");
   const like = useLike(post.id, post.liked, post.likes);
   const [hidden, setHidden] = useState(false);
-  const href = `/@${post.authorUsername}/${post.slug}`;
+  const href = `/blog/${post.slug}`;
   const loc = post.locale as Locale;
   if (hidden) return null;
 

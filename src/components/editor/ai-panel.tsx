@@ -55,7 +55,7 @@ type Bump = { bump: (p?: string | null) => void };
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <label className="block"><span className="mb-1.5 block text-xs uppercase tracking-wide text-ink-soft">{label}</span>{children}</label>
 );
-const inputCls = "w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none focus:border-ink";
+const inputCls = "w-full rounded-md border border-line bg-white px-3 py-2 text-sm outline-none";
 const primary = "flex w-full items-center justify-center gap-2 rounded-full bg-ink py-2.5 text-sm text-white hover:bg-black disabled:opacity-40";
 const secondary = "flex w-full items-center justify-center gap-2 rounded-full border border-ink py-2.5 text-sm hover:bg-[#F9F9F9] disabled:opacity-40";
 

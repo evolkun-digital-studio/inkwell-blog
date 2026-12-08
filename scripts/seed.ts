@@ -1,6 +1,6 @@
 export {};
 // Explicit non-production demo seed. Never runs during application startup.
-// Usage: ALLOW_DEMO_SEED=true SEED_EXPECTED_DB=inkwell-dev npm run db:seed
+// Usage: ALLOW_DEMO_SEED=true SEED_EXPECTED_DB=playsphereworld-dev npm run db:seed
 if (process.env.NODE_ENV === "production" || process.env.ALLOW_DEMO_SEED !== "true") {
   console.error("Demo seeding is disabled. Set ALLOW_DEMO_SEED=true in a non-production environment.");
   process.exit(2);

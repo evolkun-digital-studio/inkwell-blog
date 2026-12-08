@@ -328,6 +328,8 @@
     "sortStories": "Verhalen sorteren",
     "newest": "Nieuwste",
     "oldest": "Oudste",
+    "newestFirst": "Nieuwste eerst",
+    "oldestFirst": "Oudste eerst",
     "searchStories": "Verhalen zoeken",
     "dueToday": "Vandaag gepland",
     "noStoriesMatch": "Geen verhalen passen bij deze filters.",

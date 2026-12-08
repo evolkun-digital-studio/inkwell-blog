@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -12,7 +12,7 @@ import { ArticleSidebar } from "@/components/article/sidebar";
 import { ViewTracker } from "@/components/article/view-tracker";
 import { Comments } from "@/components/article/comments";
 import { JsonLd } from "@/components/seo/json-ld";
-import { getCommentCount, getPost, getSidebarPosts, getTopHighlight, getTranslations as getPostTranslations, isLiked } from "@/lib/queries";
+import { getCommentCount, getPost, getPostBySlug, getSidebarPosts, getTopHighlight, getTranslations as getPostTranslations, isLiked } from "@/lib/queries";
 import { getCurrentUser, isStaff } from "@/lib/auth";
 import { getVisitorId } from "@/lib/visitor";
 import { applyHighlight } from "@/lib/highlight";
@@ -26,23 +26,25 @@ import { getSettings } from "@/lib/settings";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { resolveAuthorName } from "@/lib/author-name";
 
-type Params = { locale: string; handle: string; slug: string };
+type Params = { locale: string; handle?: string; slug: string };
 const username = (h: string) => decodeURIComponent(h).replace(/^@/, "");
+const articleRow = ({ locale, handle, slug }: Params) => handle ? getPost(username(handle), slug, locale) : getPostBySlug(slug, locale);
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
-  const { locale, handle, slug } = await params;
-  const row = await getPost(username(handle), slug, locale);
+  const resolved = await params;
+  const { locale } = resolved;
+  const row = await articleRow(resolved);
   if (!row) return {};
   const { post, author } = row;
   const translations = await getPostTranslations(post.translationGroupId, post.id);
-  const url = `/${locale}/@${author.username}/${post.slug}`;
+  const url = `/${locale}/blog/${post.slug}`;
   const metadata = articleMetadataFields(post);
   return {
     title: metadata.title,
     description: metadata.description,
     alternates: {
       canonical: url,
-      languages: Object.fromEntries([[locale, url], ...translations.map((t) => [t.locale, `/${t.locale}/@${t.username}/${t.slug}`])]),
+      languages: Object.fromEntries([[locale, url], ...translations.map((t) => [t.locale, `/${t.locale}/blog/${t.slug}`])]),
     },
     openGraph: {
       type: "article", title: metadata.title, description: metadata.description, url, siteName: SITE_NAME, locale,
@@ -56,11 +58,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 export default async function ArticlePage({ params }: { params: Promise<Params> }) {
-  const { locale, handle, slug } = await params;
+  const resolved = await params;
+  const { locale, handle } = resolved;
   setRequestLocale(locale);
-  const row = await getPost(username(handle), slug, locale);
+  const row = await articleRow(resolved);
   if (!row) notFound();
   const { post, author, category } = row;
+  if (handle) permanentRedirect(`/${locale}/blog/${post.slug}`);
   // Staff can preview any status (from the admin editor); everyone else only sees published stories.
   if (post.status !== "published" && !isStaff(await getCurrentUser())) notFound();
   const [t, tl, tn] = await Promise.all([getTranslations("article"), getTranslations("listing"), getTranslations("nav")]);
@@ -76,7 +80,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const authorName = resolveAuthorName(post.byline, author);
   const metadata = articleMetadataFields(post);
   const tags = post.tags.split(",").map((x) => x.trim()).filter(Boolean);
-  const url = localeUrl(locale, `/@${author.username}/${post.slug}`);
+  const url = localeUrl(locale, `/blog/${post.slug}`);
   const updatedLater = post.publishedAt && post.updatedAt.getTime() - post.publishedAt.getTime() > 86400_000;
 
   const jsonLd = graph(
@@ -132,7 +136,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
           <p className="mt-2 text-[11px] text-white/85 md:mt-4 md:text-[14px]">
             {t("alsoIn")}:{" "}
             {translations.map((tr, i) => (
-              <span key={tr.locale}>{i > 0 && " · "}<Link href={`/@${tr.username}/${tr.slug}`} locale={tr.locale as Locale} hrefLang={tr.locale} className="text-accent underline-offset-4 hover:underline">{languageNames[tr.locale as Locale]}</Link></span>
+              <span key={tr.locale}>{i > 0 && " · "}<Link href={`/blog/${tr.slug}`} locale={tr.locale as Locale} hrefLang={tr.locale} className="text-accent underline-offset-4 hover:underline">{languageNames[tr.locale as Locale]}</Link></span>
             ))}
           </p>
         )}

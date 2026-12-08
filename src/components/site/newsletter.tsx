@@ -65,7 +65,7 @@ export function Newsletter() {
               <input id="nl-email" type="email" inputMode="email" autoComplete="email" value={email} maxLength={200}
                 onChange={(e) => { setEmail(e.target.value); setErrors((x) => ({ ...x, email: false })); }}
                 aria-invalid={errors.email || undefined} aria-describedby={errors.email ? "nl-email-err" : undefined}
-                className={cn("h-14 w-full min-w-0 flex-1 rounded-full border bg-canvas px-5 text-[28px] text-ink outline-none placeholder:text-ink-soft focus:border-accent sm:w-auto md:h-12 md:text-[16px]",
+                className={cn("h-14 w-full min-w-0 flex-1 rounded-full border bg-canvas px-5 text-[28px] text-ink outline-none placeholder:text-ink-soft sm:w-auto md:h-12 md:text-[16px]",
                   errors.email ? "border-[#B3261E]" : "border-transparent")} />
               <button type="submit" disabled={status === "sending"} className="pill-primary">
                 {status === "sending" && <Loader2 size={16} strokeWidth={1.5} className="animate-spin" aria-hidden />}

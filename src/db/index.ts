@@ -34,7 +34,7 @@ type Cols = {
 };
 export type DB = Cols & { db: Db };
 
-const g = globalThis as unknown as { __inkwellMongo?: Promise<DB> };
+const g = globalThis as unknown as { __playsphereworldMongo?: Promise<DB> };
 
 function wrap(db: Db): DB {
   return {
@@ -173,13 +173,13 @@ export async function connectDb(options: { uri?: string; dbName?: string } = {})
 }
 
 export function getDb(): Promise<DB> {
-  if (!g.__inkwellMongo) {
-    g.__inkwellMongo = connectDb().catch((e) => {
-      g.__inkwellMongo = undefined;
+  if (!g.__playsphereworldMongo) {
+    g.__playsphereworldMongo = connectDb().catch((e) => {
+      g.__playsphereworldMongo = undefined;
       throw e;
     });
   }
-  return g.__inkwellMongo;
+  return g.__playsphereworldMongo;
 }
 
 /** Converts a stored document (`_id`) into the app shape (`id`). */

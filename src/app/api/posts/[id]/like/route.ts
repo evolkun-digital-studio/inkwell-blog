@@ -2,7 +2,7 @@ import { getDb, isDuplicate, newId } from "@/db";
 import { ensureVisitorId } from "@/lib/visitor";
 import { consumeDbRateLimit, rateLimitResponse, requestActor } from "@/lib/rate-limit";
 
-/** Anonymous like toggle, keyed by the inkwell_vid visitor cookie. Returns the new state and total. */
+/** Anonymous like toggle, keyed by the playsphereworld_vid visitor cookie. Returns the new state and total. */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const visitorId = await ensureVisitorId();

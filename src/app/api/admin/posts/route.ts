@@ -151,9 +151,8 @@ export const POST = guard(async (req: Request) => {
     await logActivity(user.id, "created", id, values.title);
   }
 
-  const author = existing ? (await db.users.findOne({ _id: existing.authorId }, { projection: { username: 1 } }))?.username : user.username;
   return Response.json({
-    id, slug: values.slug, url: `/${b.locale}/@${author}/${values.slug}`,
+    id, slug: values.slug, url: `/${b.locale}/blog/${values.slug}`,
     status: (values as { status?: string }).status ?? existing?.status ?? "draft",
     originalityScore: report?.score ?? null, excerpt: stripHtml(content).slice(0, 80),
   });

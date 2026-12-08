@@ -51,8 +51,8 @@ Application startup never creates or overwrites an administrator. On an explicit
 ## Who can do what
 
 - **Visitors** read everything, like stories, save stories and leave comments — all without an account.
-  - **Likes** are anonymous. On the first visit the middleware sets an httpOnly `inkwell_vid` cookie with a random id; each visitor can like a story once (unique `{ visitorId, postId }` index, max 30 likes a minute per visitor).
-  - **Saved** stories are kept in the browser (`localStorage["inkwell_saved"]`) and listed on `/[locale]/saved`.
+  - **Likes** are anonymous. On the first visit the middleware sets an httpOnly `playsphereworld_vid` cookie with a random id; each visitor can like a story once (unique `{ visitorId, postId }` index, max 30 likes a minute per visitor).
+  - **Saved** stories are kept in the browser (`localStorage["playsphereworld_saved"]`) and listed on `/[locale]/saved`.
   - **Comments** need a name (max 60 characters). They are stored as *pending* and only appear after a team member approves them in **Admin → Comments**. A hidden honeypot field and a per-IP rate limit keep bots out.
 - **Staff** (admins and sub-admins) are the only accounts. They work in the admin panel at **`/admin`**; the server checks the role on every admin page and API call. AI, image and plagiarism endpoints are staff-only, so outsiders can't run up your API bill.
 - Nothing on the public site links to the admin panel. `/admin` is excluded in `robots.txt` and sends `X-Robots-Tag: noindex`.
@@ -70,7 +70,7 @@ All public pages exist in English, Dutch, French, Arabic and Portuguese (`/en/�
 | `/about` | Editable hero + mission text, values with sparkle icons, the writers grid (admins/sub-admins **with a bio**), contact CTA |
 | `/contact` | Contact form (name, email, subject, message; zod validation, honeypot, **5 messages per IP per hour**) + editable details and an optional map |
 | `/privacy-policy`, `/disclaimer` | Editable rich text with "Last updated" and a table of contents built from the H2/H3 headings |
-| `/search`, `/saved`, `/@handle`, `/@handle/slug` | Search, saved stories, writer profiles, articles |
+| `/search`, `/saved`, `/@handle`, `/blog/slug` | Search, saved stories, writer profiles, articles |
 
 **Look & feel:** one minimal sans family: Apple devices use the system SF Pro, everyone else gets Inter (300/400, self-hosted with `@fontsource/inter`). Nothing is heavier than 400; italics (from the editor) use the real Inter italic. The home hero is the illustration in `src/assets/hero-cozy-forest.webp` (imported statically, so Next serves responsive WebP sizes with a blur placeholder). Articles use a ~680px reading column; the navbar slides away while you scroll down and comes back on scroll up. Colour tokens live in `src/app/globals.css` (`--cream`, `--green`, `--plum`, `--amber`, …) and `tailwind.config.ts`; dark mode is plum-based. Reusable pieces: `<WaveDivider from to flip />`, `<Sparkle />`, `<SparkleField />`, `<Eyebrow />` and `<SectionHeader />` in `src/components/ui/storybook.tsx`. Sparkles stop twinkling for people who prefer reduced motion.
 

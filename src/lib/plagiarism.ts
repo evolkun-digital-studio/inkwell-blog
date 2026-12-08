@@ -32,8 +32,7 @@ async function internalCheck(sentences: string[], excludePostId?: string): Promi
     { status: "published", deletedAt: null, ...(excludePostId ? { _id: { $ne: excludePostId } } : {}) },
     { projection: { title: 1, content: 1, slug: 1, locale: 1, authorId: 1 } },
   ).toArray();
-  const authors = new Map((await db.users.find({ _id: { $in: [...new Set(posts.map((p) => p.authorId))] } }, { projection: { username: 1 } }).toArray()).map((u) => [u._id, u.username]));
-  const rows = posts.map((p) => ({ title: p.title, content: p.content, slug: p.slug, locale: p.locale, username: authors.get(p.authorId) ?? "" }));
+  const rows = posts.map((p) => ({ title: p.title, content: p.content, slug: p.slug, locale: p.locale }));
 
   const corpus = rows.map((r) => ({ ...r, sh: shingles(norm(stripHtml(r.content))) }));
   const matches: PlagMatch[] = [];
@@ -48,7 +47,7 @@ async function internalCheck(sentences: string[], excludePostId?: string): Promi
       if (sim > best.sim) best = { sim, r };
     }
     if (best.r && best.sim >= 0.35) {
-      matches.push({ sentence, source: best.r.title, url: `/${best.r.locale}/@${best.r.username}/${best.r.slug}`, similarity: Math.round(best.sim * 100), internal: true });
+      matches.push({ sentence, source: best.r.title, url: `/${best.r.locale}/blog/${best.r.slug}`, similarity: Math.round(best.sim * 100), internal: true });
     }
   }
   return matches;

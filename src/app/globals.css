@@ -171,6 +171,26 @@ select:focus-visible {
   outline: 2px solid rgb(var(--c-accent));
   outline-offset: 2px;
 }
+/* Form controls never turn blue: no accent outline/border/tap highlight on hover or focus. */
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.site input:focus-visible,
+.site select:focus-visible,
+.site textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 
 /* Bare input: no outline/ring/border/box in any state (e.g. the search palette field).
    Focus is signalled by the parent row ([data-bare-row]:focus-within) instead. */
@@ -434,7 +454,7 @@ input[data-bare]:-webkit-autofill:focus {
 
   /* Form fields */
   .field {
-    @apply w-full rounded-2xl border border-line bg-canvas px-4 py-3 text-[16px] text-ink outline-none placeholder:text-ink-soft focus:border-accent;
+    @apply w-full rounded-2xl border border-line bg-canvas px-4 py-3 text-[16px] text-ink outline-none placeholder:text-ink-soft;
     transition: border-color 0.15s ease-out;
   }
 

@@ -328,6 +328,8 @@
     "sortStories": "Ordenar histórias",
     "newest": "Mais recentes",
     "oldest": "Mais antigas",
+    "newestFirst": "Mais recentes primeiro",
+    "oldestFirst": "Mais antigos primeiro",
     "searchStories": "Pesquisar histórias",
     "dueToday": "Para hoje",
     "noStoriesMatch": "Nenhuma história corresponde a estes filtros.",

@@ -136,7 +136,7 @@ export function ArticlesTable({ rows, counts, tab, q, type, sort, admin }: {
                     <td className="py-4 pr-6 text-[15px]">
                       <span className="block text-sm text-ink-soft">{d.label}</span><LocalTime date={d.d} />
                       {r.status === "published" && !r.deletedAt && (
-                        <a href={`/${r.locale}/@${r.authorUsername}/${r.slug}`} target="_blank" className="ml-2 inline-flex text-ink-faint hover:text-ink" aria-label="View live"><ExternalLink size={14} /></a>
+                        <a href={`/${r.locale}/blog/${r.slug}`} target="_blank" className="ml-2 inline-flex text-ink-faint hover:text-ink" aria-label="View live"><ExternalLink size={14} /></a>
                       )}
                     </td>
                   </tr>

@@ -187,12 +187,9 @@ export async function getUserByUsername(username: string) {
   return toApp(await db.users.findOne({ username })) as User | null;
 }
 
-export async function getPost(username: string, slug: string, locale: string) {
-  const db = await getDb();
-  const author = await db.users.findOne({ username });
-  if (!author) return null;
+async function resolvePost(db: DB, author: Doc<User>, source: PostDoc | null, locale: string) {
+  if (!source) return null;
   const target = requestedLocale(locale);
-  const source = await db.posts.findOne({ authorId: author._id, slug, ...LIVE });
   const translated = target === CANONICAL_LOCALE ? null : source?.translationGroupId
     ? await db.posts.findOne({ authorId: author._id, translationGroupId: source.translationGroupId, locale: target, ...LIVE })
     : null;
@@ -214,6 +211,25 @@ export async function getPost(username: string, slug: string, locale: string) {
     post: toApp(displayPost) as Post, author: toApp(author) as User, pub: toApp(pub) as Publication | null,
     category: cat ? { id: cat._id, slug: cat.slug, name: pick(cat.name, requestedLocale(locale)), icon: cat.icon } : null,
   };
+}
+
+/** Legacy author-based article lookup, retained for redirects from /@handle/slug. */
+export async function getPost(username: string, slug: string, locale: string) {
+  const db = await getDb();
+  const author = await db.users.findOne({ username });
+  if (!author) return null;
+  return resolvePost(db, author, await db.posts.findOne({ authorId: author._id, slug, ...LIVE }), locale);
+}
+
+/** Canonical public article lookup for /blog/slug. */
+export async function getPostBySlug(slug: string, locale: string) {
+  const db = await getDb();
+  const target = requestedLocale(locale);
+  const source = await db.posts.findOne({ slug, locale: target, ...LIVE }) ?? await db.posts.findOne({ slug, ...LIVE });
+  if (!source) return null;
+  const author = await db.users.findOne({ _id: source.authorId });
+  if (!author) return null;
+  return resolvePost(db, author, source, locale);
 }
 
 export async function getTranslations(groupId: string | null, excludeId: string) {
@@ -262,9 +278,8 @@ export async function getPublications() {
 
 export async function getAllPublishedForSitemap() {
   const db = await getDb();
-  const posts = await db.posts.find(LIVE, { projection: { slug: 1, locale: 1, authorId: 1, updatedAt: 1, translationGroupId: 1 } }).toArray();
-  const users = new Map((await db.users.find({ _id: { $in: [...new Set(posts.map((p) => p.authorId))] } }, { projection: { username: 1 } }).toArray()).map((u) => [u._id, u.username]));
-  return posts.map((p) => ({ slug: p.slug, locale: p.locale, username: users.get(p.authorId) ?? "", updatedAt: p.updatedAt, group: p.translationGroupId }));
+  const posts = await db.posts.find(LIVE, { projection: { slug: 1, locale: 1, updatedAt: 1, translationGroupId: 1 } }).toArray();
+  return posts.map((p) => ({ slug: p.slug, locale: p.locale, updatedAt: p.updatedAt, group: p.translationGroupId }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -425,10 +440,9 @@ export async function getPagesForSitemap() {
 export async function getRecentForNewsSitemap(hours = 48) {
   const db = await getDb();
   const since = new Date(Date.now() - hours * 3600_000);
-  const posts = await db.posts.find({ ...LIVE, publishedAt: { $gte: since, $lte: new Date() } }, { projection: { slug: 1, locale: 1, authorId: 1, title: 1, publishedAt: 1 } })
+  const posts = await db.posts.find({ ...LIVE, publishedAt: { $gte: since, $lte: new Date() } }, { projection: { slug: 1, locale: 1, title: 1, publishedAt: 1 } })
     .sort({ publishedAt: -1 }).limit(1000).toArray();
-  const users = new Map((await db.users.find({ _id: { $in: [...new Set(posts.map((p) => p.authorId))] } }, { projection: { username: 1 } }).toArray()).map((u) => [u._id, u.username]));
-  return posts.map((p) => ({ slug: p.slug, locale: p.locale, username: users.get(p.authorId) ?? "", title: p.title, publishedAt: p.publishedAt! }));
+  return posts.map((p) => ({ slug: p.slug, locale: p.locale, title: p.title, publishedAt: p.publishedAt! }));
 }
 
 /* ------------------------------------------------------------------ */

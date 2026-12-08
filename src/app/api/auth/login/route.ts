@@ -4,7 +4,7 @@ import { createSession, isStaff } from "@/lib/auth";
 import { verifyPasswordOrDummy } from "@/lib/password";
 import { consumeDbRateLimit, rateLimitResponse, requestActor } from "@/lib/rate-limit";
 
-/** `email` is the login ID: an email address or a simple id such as "inkwell@admin". */
+/** `email` is the login ID: an email address or a simple id such as "playsphereworld@admin". */
 const Body = z.object({ email: z.string().trim().min(1).max(200), password: z.string().min(1).max(200) });
 
 export async function POST(req: Request) {
