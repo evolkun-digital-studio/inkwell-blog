@@ -20,8 +20,8 @@ import { withHeadingIds } from "@/lib/toc";
 import { languageNames, type Locale } from "@/i18n/routing";
 import { SITE, SITE_NAME } from "@/lib/config";
 import { breadcrumbList, graph, newsArticle } from "@/lib/schema";
-import { localeUrl } from "@/lib/seo";
-import { formatDate, stripHtml } from "@/lib/utils";
+import { articleMetadataFields, localeUrl } from "@/lib/seo";
+import { formatDate } from "@/lib/utils";
 import { getSettings } from "@/lib/settings";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { resolveAuthorName } from "@/lib/author-name";
@@ -36,21 +36,21 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { post, author } = row;
   const translations = await getPostTranslations(post.translationGroupId, post.id);
   const url = `/${locale}/@${author.username}/${post.slug}`;
-  const description = post.metaDescription || post.subtitle || stripHtml(post.content).slice(0, 155);
+  const metadata = articleMetadataFields(post);
   return {
-    title: post.metaTitle || post.title,
-    description,
+    title: metadata.title,
+    description: metadata.description,
     alternates: {
       canonical: url,
       languages: Object.fromEntries([[locale, url], ...translations.map((t) => [t.locale, `/${t.locale}/@${t.username}/${t.slug}`])]),
     },
     openGraph: {
-      type: "article", title: post.title, description, url, siteName: SITE_NAME, locale,
+      type: "article", title: metadata.title, description: metadata.description, url, siteName: SITE_NAME, locale,
       images: post.coverImage ? [{ url: post.coverImage, alt: post.coverAlt || post.title }] : undefined,
       publishedTime: post.publishedAt?.toISOString(), modifiedTime: post.updatedAt.toISOString(), authors: [resolveAuthorName(post.byline, author)],
       section: row.category?.name, tags: post.tags.split(",").map((x) => x.trim()).filter(Boolean),
     },
-    twitter: { card: "summary_large_image", title: post.title, description },
+    twitter: { card: "summary_large_image", title: metadata.title, description: metadata.description },
     ...(post.status !== "published" ? { robots: { index: false, follow: false } } : {}),
   };
 }
@@ -74,13 +74,14 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   const { html: withIds } = withHeadingIds(sanitizeRichHtml(post.content));
   const html = applyHighlight(withIds, top?.text);
   const authorName = resolveAuthorName(post.byline, author);
+  const metadata = articleMetadataFields(post);
   const tags = post.tags.split(",").map((x) => x.trim()).filter(Boolean);
   const url = localeUrl(locale, `/@${author.username}/${post.slug}`);
   const updatedLater = post.publishedAt && post.updatedAt.getTime() - post.publishedAt.getTime() > 86400_000;
 
   const jsonLd = graph(
     newsArticle(SITE, {
-      url, headline: post.title, description: post.metaDescription || post.subtitle || stripHtml(post.content).slice(0, 155),
+      url, headline: post.title, description: metadata.description,
       image: post.coverImage, datePublished: post.publishedAt, dateModified: post.updatedAt,
       authorName, authorUrl: localeUrl(locale, `/@${author.username}`), section: category?.name, keywords: tags, locale,
     }),

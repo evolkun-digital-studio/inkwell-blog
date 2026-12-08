@@ -8,6 +8,7 @@ import { imagesWithoutAlt } from "@/lib/seo-score";
 import { slugify, stripHtml, wordCount } from "@/lib/utils";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { DEFAULT_AUTHOR_NAME } from "@/lib/author-name";
+import { articleMetadataFields } from "@/lib/seo";
 
 const Body = z.object({
   id: z.string().optional(),
@@ -81,9 +82,12 @@ export const POST = guard(async (req: Request) => {
   }
 
   const slug = await uniqueSlug(slugify(b.slug || b.title || "untitled"), b.locale, b.id);
+  const title = b.title.trim() || "Untitled article";
+  const subtitle = b.subtitle?.trim() || null;
+  const metadata = articleMetadataFields({ title, subtitle, content, metaTitle: b.metaTitle, metaDescription: b.metaDescription });
   const values = {
-    title: b.title.trim() || "Untitled article",
-    subtitle: b.subtitle || null,
+    title,
+    subtitle,
     slug,
     content,
     coverImage: b.coverImage || null,
@@ -97,8 +101,8 @@ export const POST = guard(async (req: Request) => {
     byline: b.byline?.trim() || DEFAULT_AUTHOR_NAME,
     ...(b.isFeatured !== undefined ? { isFeatured: b.isFeatured } : {}),
     ...(b.isStaffPick !== undefined ? { isStaffPick: b.isStaffPick } : {}),
-    metaTitle: b.metaTitle || null,
-    metaDescription: b.metaDescription || null,
+    metaTitle: metadata.title,
+    metaDescription: metadata.description,
     focusKeyword: b.focusKeyword || null,
     publicationId: b.publicationId || null,
     readingTime: Math.max(1, Math.round(wordCount(content) / 220)),
