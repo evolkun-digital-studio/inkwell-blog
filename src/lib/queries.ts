@@ -5,6 +5,7 @@ import type { Category, Doc, PageKey, Post, Publication, SitePage, User } from "
 import { pick } from "./localized";
 import type { CategorySidebarConfig } from "./category-sidebar";
 import { sanitizeRichHtml } from "./sanitize-html";
+import { resolveAuthorName } from "./author-name";
 
 export { pick };
 
@@ -116,7 +117,7 @@ async function hydrate(db: DB, posts: PostDoc[], visitorId?: string | null): Pro
       id: p._id, title: p.title, subtitle: p.subtitle, slug: p.slug, coverImage: p.coverImage, coverAlt: p.coverAlt ?? null, locale: p.locale,
       readingTime: p.readingTime, likes: p.likes, publishedAt: p.publishedAt, tags: p.tags, contentType: p.contentType,
       categoryName: cat ? pick(cat.name, p.locale) : null, categorySlug: cat?.slug ?? null,
-      authorName: p.byline || a?.name || "Unknown", authorUsername: a?.username ?? "",
+      authorName: resolveAuthorName(p.byline, a), authorUsername: a?.username ?? "",
       pubName: pub?.name ?? null, pubSlug: pub?.slug ?? null, pubColor: pub?.color ?? null, commentCount: c.get(p._id) ?? 0,
       liked: likedSet.has(p._id),
     };

@@ -188,9 +188,9 @@ function DocumentTab({ editor, draft, update, publications, onAction, busy, onPi
           </div>
           <p className="mt-1.5 text-sm text-ink-soft">Press Return to add.</p>
         </div>
-        <label className="block"><span className={label}>Author <span className="text-sm font-normal text-ink-soft">{draft.byline.length}/100</span></span>
-          <input value={draft.byline} maxLength={100} onChange={(e) => update({ byline: e.target.value })} className={input} />
-          <span className="mt-1.5 block text-sm text-ink-soft">Shown in the article byline.</span></label>
+        <label className="block"><span className={label}>Custom author name <span className="text-sm font-normal text-ink-soft">{draft.byline.length}/100</span></span>
+          <input value={draft.byline} maxLength={100} onChange={(e) => update({ byline: e.target.value })} placeholder="Rafael" className={input} />
+          <span className="mt-1.5 block text-sm text-ink-soft">Shown publicly on this article. It does not change the admin login.</span></label>
         <label className="block"><span className={label}>Publish date</span>
           <input type="date" value={draft.publishedAt ?? ""} onChange={(e) => update({ publishedAt: e.target.value || null })} className={input} />
           <span className="mt-1.5 block text-sm text-ink-soft">Shown on the website. Leave blank on drafts to use the moment they are published.</span></label>

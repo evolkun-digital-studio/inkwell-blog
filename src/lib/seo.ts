@@ -1,9 +1,28 @@
 import type { Metadata } from "next";
 import { locales, routing } from "@/i18n/routing";
 import { SITE_NAME, SITE_URL } from "./config";
+import { stripHtml } from "./utils";
 
 /** Absolute URL of a localized path ("/news" → https://site/en/news). */
 export const localeUrl = (locale: string, path = "") => `${SITE_URL}/${locale}${path === "/" ? "" : path}`;
+
+/** Guaranteed, non-empty SEO fields for an article, including legacy posts. */
+export function articleMetadataFields(post: {
+  title: string;
+  subtitle?: string | null;
+  content: string;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
+}) {
+  const articleTitle = post.title.trim();
+  const title = post.metaTitle?.trim() || articleTitle || SITE_NAME;
+  const description = post.metaDescription?.trim()
+    || post.subtitle?.trim()
+    || stripHtml(post.content).slice(0, 155).trim()
+    || `Read ${articleTitle || "this article"} on ${SITE_NAME}.`;
+
+  return { title, description };
+}
 
 /**
  * Metadata for a page that exists in every language at the same path:
