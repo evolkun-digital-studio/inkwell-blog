@@ -24,6 +24,7 @@ import { localeUrl } from "@/lib/seo";
 import { formatDate, stripHtml } from "@/lib/utils";
 import { getSettings } from "@/lib/settings";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
+import { resolveAuthorName } from "@/lib/author-name";
 
 type Params = { locale: string; handle: string; slug: string };
 const username = (h: string) => decodeURIComponent(h).replace(/^@/, "");
@@ -46,7 +47,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     openGraph: {
       type: "article", title: post.title, description, url, siteName: SITE_NAME, locale,
       images: post.coverImage ? [{ url: post.coverImage, alt: post.coverAlt || post.title }] : undefined,
-      publishedTime: post.publishedAt?.toISOString(), modifiedTime: post.updatedAt.toISOString(), authors: [post.byline || author.name],
+      publishedTime: post.publishedAt?.toISOString(), modifiedTime: post.updatedAt.toISOString(), authors: [resolveAuthorName(post.byline, author)],
       section: row.category?.name, tags: post.tags.split(",").map((x) => x.trim()).filter(Boolean),
     },
     twitter: { card: "summary_large_image", title: post.title, description },
@@ -72,7 +73,7 @@ export default async function ArticlePage({ params }: { params: Promise<Params> 
   ]);
   const { html: withIds } = withHeadingIds(sanitizeRichHtml(post.content));
   const html = applyHighlight(withIds, top?.text);
-  const authorName = post.byline || author.name;
+  const authorName = resolveAuthorName(post.byline, author);
   const tags = post.tags.split(",").map((x) => x.trim()).filter(Boolean);
   const url = localeUrl(locale, `/@${author.username}/${post.slug}`);
   const updatedLater = post.publishedAt && post.updatedAt.getTime() - post.publishedAt.getTime() > 86400_000;

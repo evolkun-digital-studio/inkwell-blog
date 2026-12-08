@@ -3,6 +3,7 @@ import type { Filter, Sort } from "mongodb";
 import { escapeRegex, getDb, toApp, type DB } from "@/db";
 import type { Comment, Doc, Post } from "@/db/schema";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
+import { resolveAuthorName } from "@/lib/author-name";
 
 type PostDoc = Doc<Post>;
 
@@ -19,7 +20,7 @@ async function toRows(db: DB, posts: PostDoc[]): Promise<StudioRow[]> {
   return posts.map((p) => ({
     id: p._id, title: p.title, slug: p.slug, coverImage: p.coverImage, status: p.status, locale: p.locale, contentType: p.contentType,
     publishedAt: p.publishedAt, scheduledAt: p.scheduledAt, updatedAt: p.updatedAt, deletedAt: p.deletedAt, likes: p.likes, views: p.views,
-    originalityScore: p.originalityScore, authorName: p.byline || users.get(p.authorId)?.name || "Unknown",
+    originalityScore: p.originalityScore, authorName: resolveAuthorName(p.byline, users.get(p.authorId)),
     authorUsername: users.get(p.authorId)?.username ?? "", isFeatured: p.isFeatured,
   }));
 }

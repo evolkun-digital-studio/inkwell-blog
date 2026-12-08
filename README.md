@@ -83,6 +83,7 @@ Helpers in `src/lib/schema.ts` (tested in `src/lib/schema.test.ts`; run `npm tes
 - `/news`, `/blog`, category pages: `CollectionPage` + `ItemList` + `BreadcrumbList`. `/contact`: `ContactPage`. `/about`: `AboutPage`.
 - Image ratios: Unsplash, Pexels and Cloudinary crop on their CDN; everything else goes through `/api/images/crop?src=…&ar=16x9` (local images and allow-listed hosts only).
 - `/sitemap.xml` lists every page, category and article in all languages with hreflang; `/news-sitemap.xml` is a Google News sitemap of articles from the last 48 hours. Both are linked from `robots.txt`.
+- New articles use `Rafael` as their public author name by default. Set `NEXT_PUBLIC_DEFAULT_AUTHOR_NAME` to change the site-wide default, or use **Custom author name** in the editor for an individual post.
 
 ## Admin panel (`/admin`)
 

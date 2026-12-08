@@ -7,6 +7,7 @@ import { getSettings } from "@/lib/settings";
 import { imagesWithoutAlt } from "@/lib/seo-score";
 import { slugify, stripHtml, wordCount } from "@/lib/utils";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
+import { DEFAULT_AUTHOR_NAME } from "@/lib/author-name";
 
 const Body = z.object({
   id: z.string().optional(),
@@ -93,7 +94,7 @@ export const POST = guard(async (req: Request) => {
     contentType: b.contentType,
     categoryId,
     tags: b.tags.join(","),
-    byline: b.byline || null,
+    byline: b.byline?.trim() || DEFAULT_AUTHOR_NAME,
     ...(b.isFeatured !== undefined ? { isFeatured: b.isFeatured } : {}),
     ...(b.isStaffPick !== undefined ? { isStaffPick: b.isStaffPick } : {}),
     metaTitle: b.metaTitle || null,
